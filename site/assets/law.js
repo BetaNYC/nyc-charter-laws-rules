@@ -25,7 +25,9 @@ export async function loadCitations() {
   if (!citations) {
     const r = await fetch("/citations.json");
     if (!r.ok) throw new Error(`citations.json: HTTP ${r.status}`);
-    citations = await r.json();
+    const list = await r.json();
+    if (!Array.isArray(list)) throw new Error("Invalid citation index");
+    citations = list;
   }
   return citations;
 }
@@ -431,3 +433,16 @@ wireTables();
 landOnAnchor();
 window.addEventListener("hashchange", landOnAnchor);
 if (document.querySelector(".toc")) requestAnimationFrame(() => showOpenChapter());
+
+async function wireWebMCP() {
+  try {
+    const context = document.modelContext;
+    if (typeof context?.registerTool !== "function") return;
+    const { registerLawTools } = await import("./webmcp.js");
+    await registerLawTools(context, loadCitations);
+  } catch {
+    // WebMCP can be unavailable or denied. The reader is already wired.
+  }
+}
+
+void wireWebMCP();

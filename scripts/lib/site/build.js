@@ -47,6 +47,8 @@ const ASSETS = [
   ["site/assets/law.js", "assets/law.js"],
   ["site/assets/jump.js", "assets/jump.js"],
   ["site/assets/search.js", "assets/search.js"],
+  ["site/assets/pagefind.js", "assets/pagefind.js"],
+  ["site/assets/webmcp.js", "assets/webmcp.js"],
   ["site/assets/filters.js", "assets/filters.js"],
   ["site/assets/not-found.js", "assets/not-found.js"],
   ["site/assets/source-errors.js", "assets/source-errors.js"],
