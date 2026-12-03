@@ -167,6 +167,47 @@ test("invalid inputs avoid loading indexes, and missing index assets report unav
   assert.deepEqual(errors, []);
 });
 
+test("partial registration rolls back without removing an existing tool", async (t) => {
+  const { page, errors } = await open(t, withTools, "/", (page) => page.addInitScript(() => {
+    const context = document.modelContext;
+    const register = context.registerTool.bind(context);
+    context.registerTool = async (tool, options) => {
+      if (tool.name === "search") {
+        await register({
+          name: "search",
+          description: "Existing fixture tool",
+          inputSchema: { type: "object" },
+          execute: async () => ({ fixture: true }),
+        });
+        window.duplicateToolAttempted = true;
+      }
+      return register(tool, options);
+    };
+  }));
+  await page.waitForFunction(async () => {
+    const tools = await document.modelContext.getTools();
+    return window.duplicateToolAttempted && tools.length === 1 && tools[0].name === "search";
+  }, null, { timeout: 10_000 });
+  assert.deepEqual(await callTool(page, "search", {}), { fixture: true });
+  assert.deepEqual(errors, []);
+});
+
+test("invalid catalog destinations cannot navigate the current tab", async (t) => {
+  const invalidPaths = ["//example.test/charter/sections/259", "/charter/../search", "/charter/sections/259?unexpected=1"];
+  const records = invalidPaths.map((p, index) => {
+    const number = String(94001 + index);
+    return { p, k: [number], b: "Charter", c: "NYC Charter § " + number };
+  });
+  const { page, errors } = await open(t, withTools, "/", (page) =>
+    page.route("**/citations.json", (route) => route.fulfill({ json: records })));
+  await waitForTools(page);
+  for (const { c } of records) {
+    assert.deepEqual(await callTool(page, "go_to_citation", { citation: c }), { status: "unavailable" });
+    assert.equal(page.url(), base + "/");
+  }
+  assert.deepEqual(errors, []);
+});
+
 test("canceling an invocation during citation loading prevents a late jump", async (t) => {
   let release;
   const held = new Promise((resolve) => { release = resolve; });
