@@ -24,7 +24,7 @@ import { displayable } from "./image-info.js";
 import { imageBytes } from "./inventory.js";
 import { pageHtml, pageBody, pageItems, PAGE_DIR } from "./server.js";
 import { ENDPOINT, SITE_BASE } from "./inbox-payload.js";
-import { BOOKS as SITE_BOOKS } from "../site/config.js";
+import { BOOKS as SITE_BOOKS, COUNTER_ORIGIN } from "../site/config.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const MODES = ["static", "inbox"];
@@ -69,12 +69,15 @@ export const NYSDS_STYLE_HASH = `'sha256-${createHash("sha256").update(NYSDS_SEL
 
 /**
  * The content security policy the inbox page carries (GitHub Pages cannot send headers). With
- * nysds (the site's page), style-src also allows NYSDS_STYLE_HASH.
+ * nysds (the site's page), style-src also allows NYSDS_STYLE_HASH. With counter (the site's page,
+ * which loads the visit counter like every page), img-src and connect-src also allow the
+ * counter's origin, COUNTER_ORIGIN: it sends with navigator.sendBeacon, or else an <img>.
  */
-export function inboxCsp(endpoint, { nysds = false } = {}) {
+export function inboxCsp(endpoint, { nysds = false, counter = false } = {}) {
   const origin = new URL(endpoint).origin;
   const style = nysds ? `'self' 'unsafe-hashes' ${NYSDS_STYLE_HASH}` : "'self'";
-  return `default-src 'none'; img-src 'self'; style-src ${style}; script-src 'self'; connect-src ${origin}; base-uri 'none'; form-action 'none'; object-src 'none'`;
+  const count = counter ? ` ${COUNTER_ORIGIN}` : "";
+  return `default-src 'none'; img-src 'self'${count}; style-src ${style}; script-src 'self'; connect-src ${origin}${count}; base-uri 'none'; form-action 'none'; object-src 'none'`;
 }
 
 // JSON inside <script type="application/json">: every "<" is written as the escape \u003c, so
@@ -125,7 +128,7 @@ export function buildStatic({ inventories, sources, storeDir, outDir, includeDra
   const data = { mode, drafts_included: includeDrafts, items };
   const metas = [`<meta name="alt-review-mode" content="inbox">`, `<meta name="alt-review-token" content="">`, `<meta name="alt-review-endpoint" content="${escAttr(endpoint)}">`, `<meta name="referrer" content="no-referrer">`];
   const html = frame
-    ? frame({ csp: inboxCsp(endpoint, { nysds: true }), head: [...metas, `<meta name="alt-review-ui" content="nysds">`], body: pageBody("site"), data: inlineJson(data), items })
+    ? frame({ csp: inboxCsp(endpoint, { nysds: true, counter: true }), head: [...metas, `<meta name="alt-review-ui" content="nysds">`], body: pageBody("site"), data: inlineJson(data), items })
     : mode === "inbox"
       ? pageHtml("inbox", "", {
           head: `<meta http-equiv="Content-Security-Policy" content="${escAttr(inboxCsp(endpoint))}">\n<meta name="referrer" content="no-referrer">`,

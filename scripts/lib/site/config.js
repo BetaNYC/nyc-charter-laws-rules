@@ -15,6 +15,16 @@ export const REPO_URL = "https://github.com/BetaNYC/nyc-charter-laws-rules";
 export const NPM_URL = "https://www.npmjs.com/package/@betanyc/nyc-charter-laws-rules";
 
 /**
+ * The visit counter (GoatCounter, no cookies): site/assets/betanyc-count.js, an unchanged copy of
+ * BetaNYC's shared snippet, loaded once on every page (layout.js). It sends only host + path (no
+ * ?query, so no search text, and no #hash), the title, the referring site and screen width, to
+ * COUNTER_ORIGIN, and counts only on law.beta.nyc, never on localhost. A page with a content
+ * security policy allows COUNTER_ORIGIN for img-src and connect-src (static-build.js inboxCsp).
+ */
+export const COUNTER_SCRIPT = "/assets/betanyc-count.js";
+export const COUNTER_ORIGIN = "https://betanyc.goatcounter.com";
+
+/**
  * The books on the site: the Charter (Phase 2), the Administrative Code and the Rules (Phase 5,
  * #65). `label` starts page titles ("NYC Charter § 259: ..."); `name` is the book's full
  * name; `short` is the top bar's link; `long` is the name in running text ("the Administrative

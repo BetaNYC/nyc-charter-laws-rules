@@ -7,6 +7,13 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## 2026-12-04: The Law Reader counts visits, without cookies or search text
+
+- **Tags:** Site
+- **What changed:** The BetaNYC Law Reader website, law.beta.nyc, now counts visits with GoatCounter, an open-source counter that sets no cookies. For each page, your browser sends the page's address without anything after a ? or #, the page's title, the site you came from, and the width of your screen. What you type in search comes after the ?, so it is never sent. GoatCounter works out your country from your IP address and does not store the IP address. The MCP server counts nothing.
+- **Who it affects:** Anyone who reads the Law Reader website.
+- **More detail:** [What we count about visits](https://law.beta.nyc/about#visits) · [GoatCounter's privacy notes](https://www.goatcounter.com/help/privacy) · [BetaNYC's privacy policy](https://www.beta.nyc/privacy-policy/)
+
 ## 2026-11-26: Math signs and Greek letters showed as the wrong characters
 
 - **Tags:** MCP, Site, Data, Correction

@@ -4,7 +4,7 @@
 // the search.
 
 import { escapeHtml, jsonForScript } from "./html.js";
-import { SITE_NAME, SITE_SHORT_NAME, REPO_URL, NPM_URL, absoluteUrl } from "./config.js";
+import { SITE_NAME, SITE_SHORT_NAME, REPO_URL, NPM_URL, COUNTER_SCRIPT, absoluteUrl } from "./config.js";
 
 /**
  * A whole page.
@@ -51,6 +51,7 @@ export function page(p) {
     `<link rel="stylesheet" href="/assets/law.css">`,
     `<script src="/assets/nav.js" defer></script>`,
     `<script src="/assets/nysds/nysds.js" defer></script>`,
+    `<script src="${COUNTER_SCRIPT}" defer></script>`,
     `<script type="module" src="/assets/law.js"></script>`,
     ...(p.scripts ?? []).map((s) => `<script type="module" src="${escapeHtml(s)}"></script>`),
     ...(p.headExtra ?? []),

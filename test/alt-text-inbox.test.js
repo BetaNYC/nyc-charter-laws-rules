@@ -209,6 +209,14 @@ test("the inbox CSP lets the page connect to the intake's origin only", () => {
   assert.match(csp, /form-action 'none'/);
 });
 
+test("the site's inbox CSP also lets the visit counter send, and only the site's", () => {
+  const csp = inboxCsp(ENDPOINT, { nysds: true, counter: true });
+  assert.match(csp, /img-src 'self' https:\/\/betanyc\.goatcounter\.com;/);
+  assert.match(csp, /connect-src https:\/\/www\.beta\.nyc https:\/\/betanyc\.goatcounter\.com;/);
+  assert.match(csp, /script-src 'self';/, "the counter's script is on the site");
+  assert.doesNotMatch(inboxCsp(ENDPOINT), /goatcounter/, "the standalone page loads no counter");
+});
+
 test("the inbox build: CSP, endpoint, data in the page (safe from </script>), links and labels", () => {
   const out = join(mkdtempSync(join(tmpdir(), "alt-inbox-")), "describe-pictures");
   const r = buildStatic({ inventories: [inv], sources: { rules: source }, storeDir: fx.storeDir, outDir: out, includeDrafts: true, mode: "inbox", endpoint: FAKE, redirects: { rules: { s1: "/rules/titles/1/sections/1-01" } } });
