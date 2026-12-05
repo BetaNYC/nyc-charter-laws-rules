@@ -306,7 +306,7 @@ test("the About page: its sections in order, a jump list that resolves, the disc
   assert.match(main, /<h1>About BetaNYC Law Reader<\/h1>/);
   assert.match(html, /<title>About \| BetaNYC Law Reader<\/title>/);
   const ids = [...main.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1]).filter((id) => id !== "on-this-page");
-  assert.deepEqual(ids, ["why", "history", "changes", "current", "built-by", "ai", "licenses", "mistakes", "support", "disclaimer"]);
+  assert.deepEqual(ids, ["why", "history", "changes", "current", "built-by", "ai", "visits", "licenses", "mistakes", "support", "disclaimer"]);
   const jumps = [...main.matchAll(/<li><a href="#([^"]+)">/g)].map((m) => m[1]);
   assert.deepEqual(jumps, ids, "the jump list names every section, in order");
   // No warning at the top: the bold line opens the Disclaimer section, the last thing in main.
@@ -342,6 +342,33 @@ test("the About page: its sections in order, a jump list that resolves, the disc
   // The serial comma in the site's own copy (copy review S5).
   for (const text of ["community boards, and the agencies", "advocates, and students", "read, search, and cite", "the Rules, and the Administrative Code", "the Administrative Code, and the Rules", "buttons, and search controls", "wrong, missing, or out of date", "(Apache License 2.0), and Lit"]) assert.ok(main.includes(text), text);
   assert.doesNotMatch(main, /\.\.\.\)|for the incoming mayor|gives the same disclaimer|Its second paragraph/);
+});
+
+test("the About page says what the visit counter sends, with links to both privacy pages", () => {
+  const main = read("about.html");
+  const tail = main.slice(main.indexOf('<h2 id="visits">'), main.indexOf('<h2 id="licenses">'));
+  assert.match(tail, /^<h2 id="visits">What we count about visits<\/h2>\n/);
+  for (const text of [
+    "counts visits with <a href=\"https://www.goatcounter.com/\">GoatCounter</a>, an open-source counter that sets no cookies.",
+    "the page's address without anything after a ? or #, the page's title, the site you came from, and the width of your screen.",
+    "works out your country from your IP address and does not store the IP address.",
+    'href="https://www.goatcounter.com/help/privacy"',
+    'href="https://www.beta.nyc/privacy-policy/"',
+  ]) assert.ok(tail.includes(text), text);
+});
+
+test("every page loads the visit counter exactly once, and it ships unchanged", () => {
+  const tag = '<script src="/assets/betanyc-count.js" defer></script>';
+  const files = htmlFiles();
+  assert.ok(files.length > 50, `${files.length} pages`);
+  for (const f of files) {
+    const html = readFileSync(f, "utf8");
+    assert.equal(html.split("betanyc-count.js").length - 1, 1, `${relative(site.outDir, f)}: the counter is named once`);
+    const head = html.slice(0, html.indexOf("</head>"));
+    assert.ok(head.includes(tag), `${relative(site.outDir, f)}: the counter is in <head>, deferred`);
+    assert.doesNotMatch(html, /gc\.zgo\.at|goatcounter\.com\/count\.js/, `${relative(site.outDir, f)}: never GoatCounter's own count.js`);
+  }
+  assert.equal(read("assets/betanyc-count.js"), readFileSync(join(ROOT, "site/assets/betanyc-count.js"), "utf8"));
 });
 
 // Markdown and HTML: the same blocks, in the same order (deferred from #61).

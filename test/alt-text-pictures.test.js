@@ -166,7 +166,7 @@ test("build-site makes /describe-pictures/ in inbox mode from the committed pict
     assert.match(html, /<meta name="alt-review-mode" content="inbox">/);
     assert.ok(html.includes(`<meta name="alt-review-endpoint" content="${ENDPOINT}">`), "posts to the data inbox");
     assert.equal(ENDPOINT, "https://www.beta.nyc/wp-json/betanyc-data/v1/report");
-    assert.match(html, /connect-src https:\/\/www\.beta\.nyc;/);
+    assert.match(html, /connect-src https:\/\/www\.beta\.nyc https:\/\/betanyc\.goatcounter\.com;/);
     // The AI drafts are in the page's data (Noel approved publishing them, 2026-11-26); the page
     // labels them. The model's name may be in the data, never in the page's own text.
     assert.match(readFileSync(join(dir, "data.json"), "utf8"), /ANOTHER AI DRAFT/);
@@ -188,7 +188,7 @@ test("build-site makes /describe-pictures/ in inbox mode from the committed pict
     assert.ok(head.indexOf("Content-Security-Policy") < head.search(/<link |<script /), "the policy is first");
     // style-src also allows, by its hash alone, the one inline style NYSDS's nys-select renders
     // (<slot style="display: none;">); nothing else inline.
-    assert.match(head, /content="default-src &#39;none&#39;; img-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-hashes&#39; &#39;sha256-biLFinpqYMtWHmXfkA1BPeCY0\/fNt46SAZ\+BBk5YUog=&#39;; script-src &#39;self&#39;; connect-src https:\/\/www\.beta\.nyc; /);
+    assert.match(head, /content="default-src &#39;none&#39;; img-src &#39;self&#39; https:\/\/betanyc\.goatcounter\.com; style-src &#39;self&#39; &#39;unsafe-hashes&#39; &#39;sha256-biLFinpqYMtWHmXfkA1BPeCY0\/fNt46SAZ\+BBk5YUog=&#39;; script-src &#39;self&#39;; connect-src https:\/\/www\.beta\.nyc https:\/\/betanyc\.goatcounter\.com; /);
     for (const m of html.matchAll(/<(?:link|script|img)\b[^>]*\b(?:href|src)="([^"]+)"/g)) {
       if (/rel="canonical"/.test(m[0])) continue;
       assert.ok(m[1].startsWith("/"), `${m[1]} is on the site`);

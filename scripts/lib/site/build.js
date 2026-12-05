@@ -51,6 +51,7 @@ const ASSETS = [
   ["site/assets/not-found.js", "assets/not-found.js"],
   ["site/assets/source-errors.js", "assets/source-errors.js"],
   ["site/assets/describe-pictures.css", "assets/describe-pictures.css"],
+  ["site/assets/betanyc-count.js", "assets/betanyc-count.js"],
 ];
 
 // The two packages the site copies files from. Both are devDependencies of this repo; a missing

@@ -610,6 +610,7 @@ const ABOUT_SECTIONS = [
   ["current", "How current it is"],
   ["built-by", "Built by BetaNYC"],
   ["ai", "How we use AI"],
+  ["visits", "What we count about visits"],
   ["licenses", "Licenses"],
   ["mistakes", "Found a mistake?"],
   ["support", "Support our work"],
@@ -683,6 +684,11 @@ export function aboutPage(book, site, { paragraphs, metadata, others = [] }) {
     h2("ai"),
     `<p>We built this site's code with AI coding assistants, directed and reviewed by BetaNYC staff. No AI model writes or changes the law's text. Every word in a section comes from American Legal Publishing's files, and the changes listed under “What BetaNYC changed” are made by ordinary code that runs the same way every time.</p>`,
     `<p>Read <a href="https://www.beta.nyc/about/ai-policy/">BetaNYC's AI policy</a>. Questions: ${mail}.</p>`,
+    // The visit counter (COUNTER_SCRIPT in config.js). Plain words for what it sends; Noel approved
+    // counting visits on 2026-12-04.
+    h2("visits"),
+    `<p>The Law Reader counts visits with <a href="https://www.goatcounter.com/">GoatCounter</a>, an open-source counter that sets no cookies. When you open a page, your browser sends GoatCounter the page's address without anything after a ? or #, the page's title, the site you came from, and the width of your screen. What you type in search comes after the ?, so it is not sent. GoatCounter works out your country from your IP address and does not store the IP address.</p>`,
+    `<p>Read <a href="https://www.goatcounter.com/help/privacy">GoatCounter's privacy notes</a> and <a href="https://www.beta.nyc/privacy-policy/">BetaNYC's privacy policy</a>.</p>`,
     h2("licenses"),
     `<p>This site's code is <a href="${REPO_URL}">on GitHub</a> under the MIT license. That license covers our code, not American Legal Publishing's text.</p>`,
     `<p>The page frame is BetaNYC's Pages template (MIT license). Menus, breadcrumbs, buttons, and search controls come from the <a href="https://designsystem.ny.gov/">New York State Design System</a>. This is not a New York State site; we use the design system as a library. Its notice covers the State's own work (CC0), Google's Material Icons (Apache License 2.0), and Lit (BSD 3-Clause): see <a href="/licenses/nysds-LICENSE.md">nysds-LICENSE.md</a>. DOMPurify, which the design system includes, carries its notice in <a href="/assets/nysds/nysds.js">nysds.js</a>. Search uses <a href="https://pagefind.app/">Pagefind</a> (MIT license, <a href="/licenses/pagefind-LICENSE.txt">notice</a>).</p>`,
