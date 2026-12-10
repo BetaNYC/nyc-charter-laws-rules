@@ -223,10 +223,12 @@ test("build-site makes /describe-pictures/ in inbox mode from the committed pict
     assert.equal(reviewed.uses[0].section_url, "https://law.beta.nyc/rules/s1");
     assert.equal(site.picturePage.path, "/describe-pictures/");
     assert.equal(site.picturePage.items, data.items.length);
-    // The footer of every page links it; the page is not in the sitemaps.
+    // The footer of every page links it, and it is in the site pages' sitemap (not noindex).
     assert.match(readFileSync(join(site.outDir, "about.html"), "utf8"), /You can suggest a text description for a picture in the law on <a href="\/describe-pictures\/">Picture descriptions<\/a>\./);
     assert.match(readFileSync(join(site.outDir, "index.html"), "utf8"), /href="\/describe-pictures\/"/);
-    for (const f of readdirSync(site.outDir).filter((f) => f.endsWith(".xml"))) assert.doesNotMatch(readFileSync(join(site.outDir, f), "utf8"), /describe-pictures/);
+    assert.ok(readFileSync(join(site.outDir, "sitemaps", "pages.xml"), "utf8").includes("<loc>https://law.beta.nyc/describe-pictures/</loc>"), "in the sitemap");
+    assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /name="robots"/);
+    assert.match(readFileSync(join(dir, "index.html"), "utf8"), /<link rel="canonical" href="https:\/\/law\.beta\.nyc\/describe-pictures\/">/);
   } finally {
     rmSync(fx.root, { recursive: true, force: true });
     rmSync(join(site.outDir, ".."), { recursive: true, force: true });
@@ -251,6 +253,7 @@ test("build-site: a Charter-only build makes no picture page and no footer link 
     assert.equal(site.picturePage, null);
     assert.ok(!existsSync(join(site.outDir, "describe-pictures")));
     assert.doesNotMatch(readFileSync(join(site.outDir, "about.html"), "utf8"), /describe-pictures/);
+    assert.doesNotMatch(readFileSync(join(site.outDir, "sitemaps", "pages.xml"), "utf8"), /describe-pictures/, "no page, so not in the sitemap");
   } finally {
     rmSync(join(site.outDir, ".."), { recursive: true, force: true });
   }
