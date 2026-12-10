@@ -652,6 +652,8 @@ WebMCP is an experimental browser API. These tools use `document.modelContext` a
 
 **Regular Chrome does not show these tools yet.** Chrome offers WebMCP to sites through an origin trial from Chrome 149, and law.beta.nyc has no trial token. Until it does, only a browser with the test flag below turned on sees them. The token is tracked in [#103](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/103).
 
+**The origin-trial token.** BetaNYC registers law.beta.nyc for the [WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) and pastes the token into `WEBMCP_ORIGIN_TRIAL_TOKEN` in `scripts/lib/site/config.js`. The build then puts `<meta http-equiv="origin-trial">` at the top of every page's head (GitHub Pages sends no headers, so a meta tag is the only way). The token is public by design and works only on that origin. It expires: Chrome emails the person who registered a renewal link, and they paste the new token the same way. An expired token is ignored, and the site works as it does without one. Chrome Status lists the trial from Chrome 149 to 156, extended to 162.
+
 To test locally, run the following from the repository and open the address printed by the preview server.
 
 ```sh
