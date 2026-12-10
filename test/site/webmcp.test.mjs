@@ -184,10 +184,19 @@ test("partial registration rolls back without removing an existing tool", async 
       return register(tool, options);
     };
   }));
-  await page.waitForFunction(async () => {
-    const tools = await document.modelContext.getTools();
-    return window.duplicateToolAttempted && tools.length === 1 && tools[0].name === "search";
-  }, null, { timeout: 10_000 });
+  // Polled from here, not with page.waitForFunction: that treats the promise an async predicate
+  // returns as true at once, so under load the tools were read before the rollback had run.
+  const deadline = Date.now() + 10_000;
+  let state;
+  do {
+    state = await page.evaluate(async () => ({
+      attempted: window.duplicateToolAttempted === true,
+      names: (await document.modelContext.getTools()).map((tool) => tool.name),
+    }));
+    if (state.attempted && state.names.length === 1 && state.names[0] === "search") break;
+    await delay(50);
+  } while (Date.now() < deadline);
+  assert.deepEqual(state, { attempted: true, names: ["search"] });
   assert.deepEqual(await callTool(page, "search", {}), { fixture: true });
   assert.deepEqual(errors, []);
 });
