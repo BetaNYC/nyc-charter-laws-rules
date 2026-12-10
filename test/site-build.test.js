@@ -23,7 +23,7 @@ import { newYorkDay, newYorkLongDate, newYorkIso } from "../scripts/lib/site/clo
 import { readBlocks, bodyHtml, isHistoryLine, isTable, copyId } from "../scripts/lib/site/render-html.js";
 import { unescapeHtml, escapeHtml } from "../scripts/lib/site/html.js";
 import { robotsTxt, WELCOMED_CRAWLERS } from "../scripts/lib/site/outputs.js";
-import { SITE_BASE, SITE_NAME } from "../scripts/lib/site/config.js";
+import { SITE_BASE, SITE_NAME, NPM_URL } from "../scripts/lib/site/config.js";
 import { renderSection, bodyBlocks } from "../scripts/lib/render-section.js";
 import { sectionMarkdown } from "../scripts/lib/serialize-markdown.js";
 import { parseQuery, lookup, citationKeys, jumpTarget, pageUrl } from "../site/assets/jump.js";
@@ -306,7 +306,7 @@ test("the About page: its sections in order, a jump list that resolves, the disc
   assert.match(main, /<h1>About BetaNYC Law Reader<\/h1>/);
   assert.match(html, /<title>About \| BetaNYC Law Reader<\/title>/);
   const ids = [...main.matchAll(/<h2 id="([^"]+)">/g)].map((m) => m[1]).filter((id) => id !== "on-this-page");
-  assert.deepEqual(ids, ["why", "history", "changes", "current", "built-by", "ai", "visits", "licenses", "mistakes", "support", "disclaimer"]);
+  assert.deepEqual(ids, ["why", "history", "changes", "current", "built-by", "ai", "visits", "agents", "licenses", "mistakes", "support", "disclaimer"]);
   const jumps = [...main.matchAll(/<li><a href="#([^"]+)">/g)].map((m) => m[1]);
   assert.deepEqual(jumps, ids, "the jump list names every section, in order");
   // No warning at the top: the bold line opens the Disclaimer section, the last thing in main.
@@ -354,6 +354,25 @@ test("the About page says what the visit counter sends, with links to both priva
     "works out your country from your IP address and does not store the IP address.",
     'href="https://www.goatcounter.com/help/privacy"',
     'href="https://www.beta.nyc/privacy-policy/"',
+  ]) assert.ok(tail.includes(text), text);
+});
+
+// #70: the site's docs say what WebMCP is for, and what it is not.
+test("the About page says what WebMCP is for, and points AI assistants to the MCP server", () => {
+  const main = read("about.html");
+  assert.ok(main.includes('<li><a href="#agents">AI agents on this page</a></li>'), "listed under On this page");
+  const tail = main.slice(main.indexOf('<h2 id="agents">'), main.indexOf('<h2 id="licenses">'));
+  assert.ok(main.indexOf('<h2 id="visits">') < main.indexOf('<h2 id="agents">'), "after the visits section");
+  assert.match(tail, /^<h2 id="agents">AI agents on this page<\/h2>\n/);
+  for (const text of [
+    "WebMCP",
+    "an AI assistant that is already on this page",
+    "go to a citation, and search the words",
+    "They change nothing",
+    "not sent to BetaNYC or to GoatCounter",
+    `href="${NPM_URL}"`,
+    "Chrome with a test setting turned on",
+    'href="https://developer.chrome.com/docs/ai/webmcp"',
   ]) assert.ok(tail.includes(text), text);
 });
 

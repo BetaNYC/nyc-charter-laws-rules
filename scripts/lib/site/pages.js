@@ -611,6 +611,7 @@ const ABOUT_SECTIONS = [
   ["built-by", "Built by BetaNYC"],
   ["ai", "How we use AI"],
   ["visits", "What we count about visits"],
+  ["agents", "AI agents on this page"],
   ["licenses", "Licenses"],
   ["mistakes", "Found a mistake?"],
   ["support", "Support our work"],
@@ -689,6 +690,11 @@ export function aboutPage(book, site, { paragraphs, metadata, others = [] }) {
     h2("visits"),
     `<p>The Law Reader counts visits with <a href="https://www.goatcounter.com/">GoatCounter</a>, an open-source counter that sets no cookies. When you open a page, your browser sends GoatCounter the page's address without anything after a ? or #, the page's title, the site you came from, and the width of your screen. What you type in search comes after the ?, so it is not sent. GoatCounter works out your country from your IP address and does not store the IP address.</p>`,
     `<p>Read <a href="https://www.goatcounter.com/help/privacy">GoatCounter's privacy notes</a> and <a href="https://www.beta.nyc/privacy-policy/">BetaNYC's privacy policy</a>.</p>`,
+    // WebMCP (#70, site/assets/webmcp.js): what it is for, and what it is not. The MCP server
+    // serves AI assistants directly; WebMCP is only for an AI that is already on the page.
+    h2("agents"),
+    `<p>Some browsers let an AI assistant that is already on this page use the page's own tools, through an experimental web standard called <a href="https://github.com/webmachinelearning/webmcp">WebMCP</a>. This site offers two: go to a citation, and search the words. They do the same jobs as the search box, from the same files. They change nothing, and need no approval. The search runs in your browser, on the site's own index: what the assistant searches for is not sent to BetaNYC or to GoatCounter.</p>`,
+    `<p>WebMCP is only for an assistant that is already on the page. To give an AI assistant the law directly, use our MCP server, <a href="${NPM_URL}">@betanyc/nyc-charter-laws-rules</a>. Today, the page's tools show up only in Chrome with a test setting turned on: see <a href="https://developer.chrome.com/docs/ai/webmcp">Chrome's WebMCP page</a>.</p>`,
     h2("licenses"),
     `<p>This site's code is <a href="${REPO_URL}">on GitHub</a> under the MIT license. That license covers our code, not American Legal Publishing's text.</p>`,
     `<p>The page frame is BetaNYC's Pages template (MIT license). Menus, breadcrumbs, buttons, and search controls come from the <a href="https://designsystem.ny.gov/">New York State Design System</a>. This is not a New York State site; we use the design system as a library. Its notice covers the State's own work (CC0), Google's Material Icons (Apache License 2.0), and Lit (BSD 3-Clause): see <a href="/licenses/nysds-LICENSE.md">nysds-LICENSE.md</a>. DOMPurify, which the design system includes, carries its notice in <a href="/assets/nysds/nysds.js">nysds.js</a>. Search uses <a href="https://pagefind.app/">Pagefind</a> (MIT license, <a href="/licenses/pagefind-LICENSE.txt">notice</a>).</p>`,

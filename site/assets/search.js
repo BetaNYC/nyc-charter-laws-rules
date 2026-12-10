@@ -11,8 +11,7 @@
 import { lookup, jumpTarget, pageUrl } from "./jump.js";
 import { loadCitations } from "./law.js";
 import { filterGroups, groupOptions, kindLabel } from "./filters.js";
-
-const PAGE_SIZE = 10;
+import { getPagefind, PAGE_SIZE, readPagefindPage, searchPagefind } from "./pagefind.js";
 
 const form = document.querySelector('form.jump[data-handler="search"]');
 const input = form?.querySelector("nys-textinput");
@@ -30,15 +29,6 @@ function siteBooks() {
   }
 }
 const FILTER_GROUPS = filterGroups(siteBooks());
-
-let pagefind = null;
-async function engine() {
-  if (!pagefind) {
-    pagefind = await import("/pagefind/pagefind.js");
-    await pagefind.options({ excerptLength: 30 });
-  }
-  return pagefind;
-}
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -67,9 +57,11 @@ function say(text) {
 }
 
 let filtersBuilt = false;
-async function buildFilters(state) {
+let runId = 0;
+async function buildFilters(state, id) {
   if (filtersBuilt) return;
-  const all = await (await engine()).filters();
+  const all = await (await getPagefind()).filters();
+  if (filtersBuilt || id !== runId) return;
   const parts = [];
   for (const g of FILTER_GROUPS) {
     const options = groupOptions(g, Object.keys(all[g.key] ?? {}));
@@ -131,12 +123,6 @@ function syncFilters(state) {
   }
 }
 
-function pagefindFilters(filters) {
-  const out = {};
-  for (const [k, vs] of Object.entries(filters)) out[k] = { any: vs };
-  return out;
-}
-
 function hitHtml(d) {
   const book = d.meta?.book ?? "";
   const kind = kindLabel(d.meta?.kind);
@@ -149,7 +135,7 @@ ${subs.length ? `<ul class="subs">${subs.map((s) => `<li><a href="${esc(pageUrl(
 </li>`;
 }
 
-async function showPick(matches, anchor, q) {
+function showPick(matches, anchor, q) {
   // One match is shown as a choice too when the query did not name its book ("Title 17, Chapter 3" in the Rules).
   if (!matches.length) {
     pick.hidden = true;
@@ -162,7 +148,6 @@ async function showPick(matches, anchor, q) {
   pick.hidden = false;
 }
 
-let runId = 0;
 export async function run() {
   const id = ++runId;
   const state = readState();
@@ -183,34 +168,34 @@ export async function run() {
   } catch (e) {
     console.warn(e);
   }
+  if (id !== runId) return;
   if (jump) {
     say(`Going to ${matches[0].c}.`);
     location.replace(jumpTarget(matches[0], anchor));
     return;
   }
-  await showPick(matches, anchor, state.q);
+  showPick(matches, anchor, state.q);
   say(`Searching for “${state.q}”…`);
-  let search;
+  let rankedPage;
   try {
-    const pf = await engine();
-    await buildFilters(state);
-    search = await pf.search(state.q, { filters: pagefindFilters(state.filters) });
+    await buildFilters(state, id);
+    if (id !== runId) return;
+    const search = await searchPagefind(state.q, state.filters);
+    if (id !== runId) return;
+    rankedPage = await readPagefindPage(search, state.page);
   } catch (e) {
-    console.error(e);
-    say("Search could not load. Browse the contents instead.");
+    if (id === runId) {
+      console.error(e);
+      say("Search could not load. Browse the contents instead.");
+    }
     return;
   }
   if (id !== runId) return;
-  const total = search.results.length;
+  const { total, pages, page, data } = rankedPage;
   if (!total) {
     say(`No results for “${state.q}”.`);
     return;
   }
-  const pages = Math.ceil(total / PAGE_SIZE);
-  const page = Math.min(state.page, pages);
-  const slice = search.results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const data = await Promise.all(slice.map((r) => r.data()));
-  if (id !== runId) return;
   results.innerHTML = data.map(hitHtml).join("\n");
   results.start = (page - 1) * PAGE_SIZE + 1;
   const from = (page - 1) * PAGE_SIZE + 1;
