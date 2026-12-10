@@ -4,7 +4,7 @@
 // the search.
 
 import { escapeHtml, jsonForScript } from "./html.js";
-import { SITE_NAME, SITE_SHORT_NAME, REPO_URL, NPM_URL, COUNTER_SCRIPT, absoluteUrl } from "./config.js";
+import { SITE_NAME, SITE_SHORT_NAME, REPO_URL, NPM_URL, COUNTER_SCRIPT, WEBMCP_ORIGIN_TRIAL_TOKEN, absoluteUrl } from "./config.js";
 
 /**
  * A whole page.
@@ -31,11 +31,22 @@ import { SITE_NAME, SITE_SHORT_NAME, REPO_URL, NPM_URL, COUNTER_SCRIPT, absolute
  * @param {string} [p.csp]       a content security policy, as a <meta> before anything the page loads
  *   (GitHub Pages sends no headers): the picture description page only
  */
+/**
+ * The origin-trial tag for a token (config.js WEBMCP_ORIGIN_TRIAL_TOKEN, #103), or null for none.
+ * A token is base64; anything else stops the build rather than reach every page's head.
+ */
+export function originTrialMeta(token) {
+  if (!token) return null;
+  if (!/^[A-Za-z0-9+/]+=*$/.test(token)) throw new Error("WEBMCP_ORIGIN_TRIAL_TOKEN is not a token: paste it exactly as Chrome gave it");
+  return `<meta http-equiv="origin-trial" content="${token}">`;
+}
+
 export function page(p) {
   const canonical = absoluteUrl(p.path);
   const head = [
     `<meta charset="utf-8">`,
     p.csp ? `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(p.csp)}">` : null,
+    originTrialMeta(WEBMCP_ORIGIN_TRIAL_TOKEN),
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,
     `<title>${escapeHtml(p.title)}</title>`,
     `<meta name="description" content="${escapeHtml(p.description)}">`,

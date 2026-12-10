@@ -25,6 +25,18 @@ export const COUNTER_SCRIPT = "/assets/betanyc-count.js";
 export const COUNTER_ORIGIN = "https://betanyc.goatcounter.com";
 
 /**
+ * Chrome's WebMCP origin trial token for law.beta.nyc (#103). With it, ordinary Chrome (149 and
+ * later, while the trial runs) offers the page's WebMCP tools (site/assets/webmcp.js) without the
+ * test flag. layout.js puts it on every page as <meta http-equiv="origin-trial">, since GitHub
+ * Pages sends no headers. Empty: no tag, and only Chrome with chrome://flags/#enable-webmcp-testing
+ * shows the tools. Register at https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241
+ * for the origin https://law.beta.nyc and paste the token here. It is public by design (it ships
+ * in every page), works only on that origin, and expires: Chrome emails a renewal link. An
+ * expired or wrong token is ignored, and the site works as without one.
+ */
+export const WEBMCP_ORIGIN_TRIAL_TOKEN = ""; // PASTE THE TOKEN FROM THE REGISTRATION PAGE HERE (#103)
+
+/**
  * The books on the site: the Charter (Phase 2), the Administrative Code and the Rules (Phase 5,
  * #65). `label` starts page titles ("NYC Charter § 259: ..."); `name` is the book's full
  * name; `short` is the top bar's link; `long` is the name in running text ("the Administrative

@@ -23,7 +23,8 @@ import { newYorkDay, newYorkLongDate, newYorkIso } from "../scripts/lib/site/clo
 import { readBlocks, bodyHtml, isHistoryLine, isTable, copyId } from "../scripts/lib/site/render-html.js";
 import { unescapeHtml, escapeHtml } from "../scripts/lib/site/html.js";
 import { robotsTxt, WELCOMED_CRAWLERS } from "../scripts/lib/site/outputs.js";
-import { SITE_BASE, SITE_NAME, NPM_URL } from "../scripts/lib/site/config.js";
+import { SITE_BASE, SITE_NAME, NPM_URL, WEBMCP_ORIGIN_TRIAL_TOKEN } from "../scripts/lib/site/config.js";
+import { originTrialMeta } from "../scripts/lib/site/layout.js";
 import { renderSection, bodyBlocks } from "../scripts/lib/render-section.js";
 import { sectionMarkdown } from "../scripts/lib/serialize-markdown.js";
 import { parseQuery, lookup, citationKeys, jumpTarget, pageUrl } from "../site/assets/jump.js";
@@ -374,6 +375,21 @@ test("the About page says what WebMCP is for, and points AI assistants to the MC
     "Chrome with a test setting turned on",
     'href="https://developer.chrome.com/docs/ai/webmcp"',
   ]) assert.ok(tail.includes(text), text);
+});
+
+// #103: Chrome's WebMCP origin trial. Chrome reads the token from a <meta http-equiv="origin-trial">
+// tag (GitHub Pages sends no headers). With no token set, the build adds nothing.
+test("the WebMCP origin-trial token: one meta tag on every page when set, none when not", () => {
+  assert.equal(originTrialMeta(""), null);
+  assert.equal(originTrialMeta("AbC+/09=="), '<meta http-equiv="origin-trial" content="AbC+/09==">');
+  assert.throws(() => originTrialMeta('x"><script>'), /not a token/);
+  const files = htmlFiles();
+  for (const f of files) {
+    const head = readFileSync(f, "utf8").split("</head>")[0];
+    const n = head.split('http-equiv="origin-trial"').length - 1;
+    assert.equal(n, WEBMCP_ORIGIN_TRIAL_TOKEN ? 1 : 0, `${relative(site.outDir, f)}: origin-trial tags`);
+    if (n) assert.ok(head.indexOf('http-equiv="origin-trial"') < head.indexOf("<script"), "before any script");
+  }
 });
 
 test("every page loads the visit counter exactly once, and it ships unchanged", () => {
