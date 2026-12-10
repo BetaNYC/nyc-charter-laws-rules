@@ -25,6 +25,28 @@ export const COUNTER_SCRIPT = "/assets/betanyc-count.js";
 export const COUNTER_ORIGIN = "https://betanyc.goatcounter.com";
 
 /**
+ * Chrome's WebMCP origin trial token for law.beta.nyc (#103). With it, ordinary Chrome (149 and
+ * later, while the trial runs) offers the page's WebMCP tools (site/assets/webmcp.js) without the
+ * test flag. layout.js puts it on every page as <meta http-equiv="origin-trial">, since GitHub
+ * Pages sends no headers. Empty: no tag, and only Chrome with chrome://flags/#enable-webmcp-testing
+ * shows the tools.
+ *
+ * Registered by Noel on 2026-12-10 at
+ * https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241 for the origin
+ * https://law.beta.nyc (no subdomains, no third parties). It is public by design (it ships in every
+ * page) and works only on that origin. An expired or wrong token is ignored, and the site works as
+ * without one.
+ *
+ * IT EXPIRES ON MARCH 29, 2027 (WEBMCP_ORIGIN_TRIAL_EXPIRES). Renew before then: Chrome emails the
+ * person who registered a renewal link, and the new token replaces this one. Update the date with
+ * it; a test checks that the two match.
+ */
+export const WEBMCP_ORIGIN_TRIAL_TOKEN =
+  "Aq30aMjCeq3loQWnnPRSkCrOkXbaQNJW301puZZ1QjzAuEUz/GRdkzwRZ0rpG2lB5V4wft0NENVmA04Orf8HjAgAAABMeyJvcmlnaW4iOiJodHRwczovL2xhdy5iZXRhLm55Yzo0NDMiLCJmZWF0dXJlIjoiV2ViTUNQIiwiZXhwaXJ5IjoxODA2MzY0ODAwfQ==";
+/** When the token above stops working, from its own payload (1806364800 = 2027-03-30 00:00 UTC). */
+export const WEBMCP_ORIGIN_TRIAL_EXPIRES = "2027-03-30T00:00:00.000Z";
+
+/**
  * The books on the site: the Charter (Phase 2), the Administrative Code and the Rules (Phase 5,
  * #65). `label` starts page titles ("NYC Charter § 259: ..."); `name` is the book's full
  * name; `short` is the top bar's link; `long` is the name in running text ("the Administrative
