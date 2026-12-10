@@ -648,7 +648,9 @@ A supported browser can expose two Law Reader actions to an agent on the page. B
 | `go_to_citation` | `{"citation":"NYC Charter § 259"}` | Opens the resolved provision in the current tab. An input that needs a choice, such as `530`, returns up to ten matching references. |
 | `search` | `{"query":"budget office"}` | Returns the first ten Pagefind references and the total. The page and its search history stay as they were. |
 
-WebMCP is an experimental browser API. These tools use `document.modelContext` and the [December 2, 2026 draft](https://github.com/webmachinelearning/webmcp/blob/f23f4c290975d72c38c57f5b1fc35e5e5b202d28/index.bs). An agent on the page uses WebMCP. The regular [`nyc-charter-laws-rules` MCP server](#tools-reference) continues to serve MCP clients. Ordinary reading, search and citation navigation work in browsers without WebMCP. The site uses its existing assets and adds no server or package dependency. [Chrome WebMCP status and setup](https://developer.chrome.com/docs/ai/webmcp)
+WebMCP is an experimental browser API. These tools use `document.modelContext` and the [December 8, 2026 draft](https://github.com/webmachinelearning/webmcp/blob/818b5c0492a8a23a4ee8bc3d988416684a380f3f/index.bs). An agent on the page uses WebMCP. The regular [`nyc-charter-laws-rules` MCP server](#tools-reference) continues to serve MCP clients. Ordinary reading, search and citation navigation work in browsers without WebMCP. The site uses its existing assets and adds no server or package dependency. [Chrome WebMCP status and setup](https://developer.chrome.com/docs/ai/webmcp)
+
+**Regular Chrome does not show these tools yet.** Chrome offers WebMCP to sites through an origin trial from Chrome 149, and law.beta.nyc has no trial token. Until it does, only a browser with the test flag below turned on sees them. The token is tracked in [#103](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/103).
 
 To test locally, run the following from the repository and open the address printed by the preview server.
 

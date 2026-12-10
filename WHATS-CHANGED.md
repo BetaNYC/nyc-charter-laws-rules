@@ -7,6 +7,13 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## 2026-12-09: An AI assistant on a Law Reader page can go to a citation or search
+
+- **Tags:** Site
+- **What changed:** The BetaNYC Law Reader website, law.beta.nyc, now offers two tools to an AI assistant that is already on one of its pages, through WebMCP, an experimental web standard. "go_to_citation" opens a section from a citation such as "NYC Charter § 259", or lists the matches when a citation such as "530" could mean more than one. "search" returns the first ten sections that match some words, and how many matched in all. They do the same jobs as the search box, from the same files, and change nothing. The search runs in your browser, so what the assistant searches for is not sent to BetaNYC or to GoatCounter. Today the tools show up only in Chrome with a test setting turned on. In every other browser the site works as before. The MCP server is unchanged: it is still the way to give an AI assistant the law directly. Rohan Ramnarain wrote the WebMCP code.
+- **Who it affects:** Anyone who uses an AI assistant inside their browser on the Law Reader.
+- **More detail:** [AI agents on this page](https://law.beta.nyc/about#agents) · [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/70) · [WebMCP](https://github.com/webmachinelearning/webmcp) · [Chrome's WebMCP page](https://developer.chrome.com/docs/ai/webmcp)
+
 ## 2026-12-04: The Law Reader counts visits, without cookies or search text
 
 - **Tags:** Site
