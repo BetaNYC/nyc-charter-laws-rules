@@ -359,8 +359,11 @@ export async function buildSite(o = {}) {
   write(outDir, "index.json", JSON.stringify(indexJson(books)));
   write(outDir, "citations.json", JSON.stringify(citationsJson(books)));
   write(outDir, "metadata.json", JSON.stringify(metadata, null, 2) + "\n");
-  // The errors page is in the sitemap, except in a preview build (which is noindex).
+  // The errors page is in the sitemap, except in a preview build (which is noindex). The picture
+  // page is too, when this build makes it (Noel, 2026-12-10: in the sitemap, not noindex; it is
+  // written after the search index, below, but its address is fixed).
   const other = pages.filter((p) => p.kind === "home" || p.kind === "about" || (p.kind === "source-errors" && !preview)).map((p) => p.path);
+  if (pictures) other.push(INBOX_PATH);
   for (const [f, xml] of Object.entries(sitemaps(books, other))) write(outDir, f, xml);
   write(outDir, "robots.txt", robotsTxt());
   const t1 = performance.now();
