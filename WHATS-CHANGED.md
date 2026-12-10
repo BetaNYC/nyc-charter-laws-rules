@@ -7,6 +7,13 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## 2026-12-10: The Law Reader's tools for AI assistants work in regular Chrome
+
+- **Tags:** Site
+- **What changed:** The two tools that law.beta.nyc offers to an AI assistant already on one of its pages ("go_to_citation" and "search", added 2026-12-09) now show up in regular Chrome, version 149 or later, with no test setting. BetaNYC joined Chrome's WebMCP trial, which runs until March 29, 2027. The tools work as before: they change nothing, and the search runs in your browser. In other browsers the site works as before.
+- **Who it affects:** Anyone who uses an AI assistant inside Chrome on the Law Reader.
+- **More detail:** [AI agents on this page](https://law.beta.nyc/about#agents) · [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/103) · [Chrome's WebMCP page](https://developer.chrome.com/docs/ai/webmcp)
+
 ## 2026-12-09: An AI assistant on a Law Reader page can go to a citation or search
 
 - **Tags:** Site
