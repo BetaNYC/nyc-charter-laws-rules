@@ -11,6 +11,18 @@
 .alt-app .row { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .alt-app nys-textarea, .alt-app nys-textinput, .alt-app nys-checkbox, .alt-app .nys-like-field { display: block; margin-top: 16px; }
 
+/* The dropdowns and text boxes, as law.css draws nys-textinput (#63, 2026-12-09). NYSDS 1.23.2's
+   nys-select and nys-textarea take their border and focus ring width from --nys-border-width-sm
+   (1px) and their border color from --nys-color-neutral-400, so their ring was 1px. Here: the
+   template's ink border, and border and ring 2px. A read-only nys-textarea draws no ring of its
+   own (NYSDS: :focus:not([readonly])), so it gets the template's ring, as do all of them in
+   forced colors, where NYSDS's ring looks like the border. */
+.alt-app nys-select, .alt-app nys-textarea { --nys-color-neutral-400: var(--ink); --nys-border-width-sm: 2px; }
+.alt-app nys-textarea[readonly]:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .alt-app nys-select:focus-within, .alt-app nys-textarea:focus-within { outline: 3px solid var(--focus); outline-offset: 4px; }
+}
+
 /* Name and email: plain inputs, so the browser can fill them in (autocomplete, WCAG 1.3.5),
    drawn as NYSDS 1.23.2's nys-textinput draws its own input, from the same tokens. law.css sets
    --nys-color-neutral-400 (the border) to the template's ink and --nys-border-width-sm to 2px on

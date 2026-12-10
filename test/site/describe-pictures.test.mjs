@@ -217,6 +217,50 @@ for (const [name, width, height] of [["phone", 390, 844], ["desktop", 1100, 900]
     await ctx.close();
   });
 
+  // #63, 2026-12-09: the dropdowns and text boxes showed a 1px ring (NYSDS draws it from
+  // --nys-border-width-sm), and the read-only boxes only the browser's own. The search field had
+  // the same 1px ring, fixed in #71. Every select and text box needs a ring at least 2px wide, at
+  // least 3:1 against the white around it (WCAG 2.4.13's size and contrast, as #63 asks).
+  test(`/describe-pictures/ (${name}): every dropdown and text box shows a focus ring at least 2px wide and 3:1`, async () => {
+    const { ctx, page } = await open(width, height);
+    await page.goto(`${server.url}/describe-pictures/`);
+    await page.waitForFunction(() => !document.getElementById("item").hidden);
+    const ids = await page.evaluate(() => [...document.querySelectorAll(".alt-app nys-select, .alt-app nys-textarea")].map((e) => e.id));
+    assert.ok(ids.length >= 6, `found ${ids.join(", ")}`);
+    const rings = {};
+    for (const id of ids) {
+      // Focus the field the way Tab does, so :focus-visible applies.
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.locator(`:is(nys-select, nys-textarea)#${id}`).evaluate((host) => host.scrollIntoView({ block: "center" }));
+      await page.locator(`:is(nys-select, nys-textarea)#${id}`).evaluate((host) => host.shadowRoot.querySelector("select, textarea").focus({ focusVisible: true }));
+      rings[id] = await page.locator(`:is(nys-select, nys-textarea)#${id}`).evaluate((host) => {
+        const rgb = (c) => {
+          const cx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+          cx.fillStyle = c;
+          cx.fillRect(0, 0, 1, 1);
+          return [...cx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+        };
+        const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        const lin = (c) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        const ratio = (a, b) => { const [x, y] = [lum(lin(a)), lum(lin(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        // The widest ring on the field or its host (law.css can draw it on either).
+        const field = host.shadowRoot.querySelector("select, textarea");
+        let best = { width: 0, ratio: 0 };
+        for (const el of [field, host]) {
+          const s = getComputedStyle(el);
+          if (s.outlineStyle === "none") continue;
+          const w = parseFloat(s.outlineWidth);
+          if (w > best.width) best = { width: w, ratio: +ratio(rgb(s.outlineColor), [255, 255, 255]).toFixed(2) };
+        }
+        return best;
+      });
+    }
+    for (const [id, r] of Object.entries(rings)) {
+      assert.ok(r.width >= 2 && r.ratio >= 3, `${id}: focus ring ${r.width}px at ${r.ratio}:1`);
+    }
+    await ctx.close();
+  });
+
   test(`/describe-pictures/ (${name}): a field the form refuses is marked on the NYSDS field, and the intake's answers are said plainly`, async () => {
     seen.length = 0;
     reply = { status: 201, body: { ok: true }, headers: {} };
