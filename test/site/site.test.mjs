@@ -671,7 +671,9 @@ test("skip link: straight to the law text, past the contents", async () => {
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Skip to main content");
   await page.keyboard.press("Enter");
-  assert.equal(new URL(page.url()).hash, "#main");
+  // keyboard.press returns once the key is sent, not once the jump lands: page.url() can still
+  // show the old address (it failed once on CI). Wait for #main, then Tab from there.
+  await page.waitForURL((u) => u.hash === "#main", { timeout: 5_000 });
   await page.keyboard.press("Tab");
   const where = await page.evaluate(() => ({ inMain: !!document.activeElement?.closest("main"), inList: !!document.activeElement?.closest(".toc") }));
   assert.deepEqual(where, { inMain: true, inList: false });
