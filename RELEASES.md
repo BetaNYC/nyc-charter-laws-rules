@@ -47,6 +47,28 @@ commit. If the check stops a manual release, nothing was published: delete the
 tag (`git push origin :refs/tags/vX.Y.Z`), wait for the refresh, and tag again.
 That is the one case where re-tagging is right.
 
+**Pausing automatic releases.** To QA a release without the daily refresh
+publishing under you, set the repository variable `AUTO_RELEASE` to `off`:
+
+```sh
+gh variable set AUTO_RELEASE --body off -R BetaNYC/nyc-charter-laws-rules
+```
+
+While it is `off`, the refresh still runs every day and commits new law text and
+deploys the site, but it does not bump the version, add a RELEASES.md entry, push
+a tag or start `release.yml`, and the run stays green. Law text committed during
+a pause has no version bump of its own. To resume, delete the variable:
+
+```sh
+gh variable delete AUTO_RELEASE -R BetaNYC/nyc-charter-laws-rules
+```
+
+The next refresh that commits new law text after that bumps and releases, and
+the release ships `main` as it stands, the paused days included. A day with no
+new text releases nothing. A version already bumped but not yet tagged waits for
+the resume too, since the release step is skipped during a pause. Any value
+other than `off`, and no variable at all, keeps automatic releases on.
+
 Automatic data releases never get a WHATS-CHANGED.md entry: daily law text is
 recorded in CHANGELOG.md. The refresh does not release automatically while
 WHATS-CHANGED.md has an Unreleased entry (see `scripts/auto-release.js`).

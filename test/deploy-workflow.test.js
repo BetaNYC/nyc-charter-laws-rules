@@ -213,6 +213,17 @@ test("refresh-data.yml dispatches the deploy only when its commit step pushed a 
   assert.match(REFRESH, /^ {2}actions: write$/m, "actions: write, needed to dispatch");
 });
 
+test("refresh-data.yml has the AUTO_RELEASE off switch: read through env, and it skips the release step", () => {
+  const at = (s) => REFRESH.indexOf(s);
+  const commit = REFRESH.slice(at("- name: Commit refreshed index if changed"), at("- name: Release if needed"));
+  assert.match(commit, /^ {8}env:\n {10}# [^\n]*\n(?: {10}# [^\n]*\n)* {10}AUTO_RELEASE: \$\{\{ vars\.AUTO_RELEASE \}\}$/m);
+  assert.match(commit, /if \[ "\$\{AUTO_RELEASE:-\}" = "off" \]; then/);
+  assert.doesNotMatch(commit.slice(commit.indexOf("run: |")), /\$\{\{/, "no expression pasted into the script");
+  const release = REFRESH.slice(at("- name: Release if needed"), at("- name: Fail if the release could not be prepared"));
+  assert.match(release, /^ {8}if: vars\.AUTO_RELEASE != 'off'$/m);
+  assert.match(release, /run: node scripts\/auto-release\.js ensure/);
+});
+
 test("refresh-data.yml copies the pictures after build-index, and a failure never holds back the law text", () => {
   const at = (s) => REFRESH.indexOf(s);
   assert.ok(at("run: npm run build-index") < at("run: npm run alt:images"), "after the index it reads");
