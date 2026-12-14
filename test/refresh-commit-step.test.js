@@ -85,10 +85,10 @@ function setup({ noRecord = false } = {}) {
   git("commit", "-q", "-m", "base");
   git("push", "-q", "origin", "main");
 
-  const runStep = ({ fails = false } = {}) => {
+  const runStep = ({ fails = false, autoRelease } = {}) => {
     const output = join(work, "output.txt");
     writeFileSync(output, "");
-    const r = spawnSync("bash", ["-c", SCRIPT], { cwd: work, env: { ...env, GITHUB_OUTPUT: output }, encoding: "utf8" });
+    const r = spawnSync("bash", ["-c", SCRIPT], { cwd: work, env: { ...env, GITHUB_OUTPUT: output, ...(autoRelease === undefined ? {} : { AUTO_RELEASE: autoRelease }) }, encoding: "utf8" });
     if (fails) assert.notEqual(r.status, 0, "the step should have failed");
     else assert.equal(r.status, 0, `the step failed:\n${r.stdout}\n${r.stderr}`);
     const outputs = Object.fromEntries(
@@ -201,6 +201,38 @@ test("new law text: the index, the record and the version bump in one commit, th
     assert.match(r.git("log", "-1", "--format=%s"), /\(release v0\.7\.1\)$/);
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+test("AUTO_RELEASE=off: new law text commits with no prepare, no bump and no prepare_failed, and the site redeploys", opts, () => {
+  const r = setup();
+  try {
+    r.write("data/index/json/versions.json", '{"charter":{"currentThrough":"new"}}\n');
+    r.write("data/fetch-provenance.json", '{"corpora":{"charter":{}}}\n');
+    const { outputs, stdout } = r.runStep({ autoRelease: "off" });
+    assert.deepEqual(outputs, { deploy: "true", pushed: "true" }, "pushed and deployed, prepare_failed not set");
+    assert.equal(r.calls(), "", "auto-release.js prepare never ran");
+    assert.deepEqual(r.committed(), ["data/fetch-provenance.json", "data/index/json/versions.json"]);
+    assert.doesNotMatch(r.git("log", "-1", "--format=%s"), /release v/);
+    assert.match(readFileSync(join(r.work, "package.json"), "utf8"), /"version":"0\.7\.0"/);
+    assert.match(stdout, /paused by AUTO_RELEASE=off/);
+    assert.equal(r.git("rev-parse", "HEAD"), r.git("rev-parse", "origin/main"), "pushed to main");
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+test("AUTO_RELEASE set to anything but off, or empty (as an unset variable arrives): releases as usual", opts, () => {
+  for (const autoRelease of ["", "on", "OFF"]) {
+    const r = setup();
+    try {
+      r.write("data/index/json/versions.json", '{"charter":{"currentThrough":"new"}}\n');
+      r.runStep({ autoRelease });
+      assert.equal(r.calls(), "prepare --soft\n", `prepare ran for AUTO_RELEASE=${JSON.stringify(autoRelease)}`);
+      assert.match(r.git("log", "-1", "--format=%s"), /\(release v0\.7\.1\)$/);
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true });
+    }
   }
 });
 

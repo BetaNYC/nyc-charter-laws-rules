@@ -21,6 +21,19 @@
 # needed" step then pushes the vX.Y.Z tag and dispatches release.yml, the ONLY
 # workflow that publishes to npm. No data change, no release.
 #
+# Pausing automatic releases (off switch): set the repository variable AUTO_RELEASE to
+# "off" and the refresh keeps running every day but publishes nothing: no version bump, no
+# RELEASES.md entry, no tag, no release.yml dispatch, and the run stays green. New law text
+# still commits to main (no version bump), and the site still deploys. Pause:
+#   gh variable set AUTO_RELEASE --body off -R BetaNYC/nyc-charter-laws-rules
+# Resume (unset behaves as on; any value other than "off" does too):
+#   gh variable delete AUTO_RELEASE -R BetaNYC/nyc-charter-laws-rules
+# Law text committed during a pause carries no bump of its own. The next refresh that
+# commits new law text after resuming bumps and releases, and that release ships `main` as
+# it stands, the paused days included. A day with no new text after resuming releases
+# nothing. "Release if needed" is skipped while paused, so a version already bumped but not
+# yet tagged also waits until the variable is deleted.
+#
 # WHATS-CHANGED.md: automatic releases never add an entry (daily law text is
 # recorded in CHANGELOG.md). prepare does not bump while WHATS-CHANGED.md has an
 # "## Unreleased:" entry: normally that entry sits beside an unpublished hand
@@ -199,6 +212,10 @@ jobs:
 
       - name: Commit refreshed index if changed
         id: commit
+        env:
+          # Read in the script as $AUTO_RELEASE, never pasted into it. "off" pauses the
+          # automatic npm release (see the header comment).
+          AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
         # Guard: commit + push iff the pipeline produced a REAL change.
         #
         # The build is now genuinely idempotent — a no-op rebuild leaves every
@@ -321,12 +338,22 @@ jobs:
           # and sets the step output prepare_failed=true, which turns the run red
           # in the last step AFTER the data has landed. The `||` branch is a
           # backstop for an unexpected crash of the script itself.
-          RELEASE_VERSION="$(node scripts/auto-release.js prepare --soft)" || {
-            echo "::warning::auto-release prepare crashed; committing data without a version bump"
-            git checkout -- package.json package-lock.json server.json RELEASES.md
-            echo "prepare_failed=true" >> "$GITHUB_OUTPUT"
-            RELEASE_VERSION=""
-          }
+          #
+          # Off switch: the repository variable AUTO_RELEASE set to "off" skips prepare
+          # entirely. No version bump, no RELEASES.md entry, and prepare_failed is NOT set
+          # (a pause is not a failure), so the law data still commits and the run stays green.
+          # Anything else, including unset, keeps the behavior above.
+          RELEASE_VERSION=""
+          if [ "${AUTO_RELEASE:-}" = "off" ]; then
+            echo "refresh-data: automatic release is paused by AUTO_RELEASE=off; committing the law text with no version bump"
+          else
+            RELEASE_VERSION="$(node scripts/auto-release.js prepare --soft)" || {
+              echo "::warning::auto-release prepare crashed; committing data without a version bump"
+              git checkout -- package.json package-lock.json server.json RELEASES.md
+              echo "prepare_failed=true" >> "$GITHUB_OUTPUT"
+              RELEASE_VERSION=""
+            }
+          fi
           SUFFIX=""
           if [ -n "$RELEASE_VERSION" ]; then
             PATHS+=(package.json package-lock.json server.json RELEASES.md)
@@ -352,6 +379,8 @@ jobs:
           echo "refresh-data: pushed refreshed index to main"
 
       - name: Release if needed
+        # Skipped while the repository variable AUTO_RELEASE is "off" (the pause switch).
+        if: vars.AUTO_RELEASE != 'off'
         # Runs every day, after the commit step (and only if it succeeded). For
         # package.json's version: if its RELEASES.md entry is an automatic one
         # and it is not on npm yet, create the vX.Y.Z tag on the bump commit via the GitHub API (if missing) and
