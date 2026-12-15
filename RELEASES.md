@@ -93,6 +93,10 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
+## v0.8.2 — 2026-12-15
+
+- Automatic data release. Bundled law text refreshed: Charter LL 2026/171 -> LL 2026/178; Admin Code LL 2026/171 -> LL 2026/178; Rules eff. November 29, 2026 -> eff. December 6, 2026. No code changes beyond what was already merged to `main`.
+
 ## v0.8.1 — 2026-12-13
 
 - **No change to the MCP server.** Every tool answers as it did in 0.8.0, and no law text changed since that release, so the bundled index is the same. This release ships the changes made to `main` since v0.8.0 that are not in the server: the package carries the updated [WHATS-CHANGED.md](WHATS-CHANGED.md), whose newest entries describe the Law Reader's WebMCP tools (2026-12-09, 2026-12-10), GoatCounter visit counts (2026-12-04) and the `/describe-pictures/` page.

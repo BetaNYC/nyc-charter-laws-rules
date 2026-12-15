@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "date": "2026-12-15",
+      "indexBuiltAt": "2026-12-15T11:08:54.804Z",
+      "changed": true,
+      "corpora": {
+        "charter": {
+          "label": "NYC Charter",
+          "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "sectionCount": 858,
+          "indexedAt": "2026-12-15T11:08:07.459Z",
+          "previousThrough": "Current through Local Law 2026/171, enacted November 21, 2026,",
+          "changed": true
+        },
+        "admin_code": {
+          "label": "NYC Administrative Code",
+          "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "sectionCount": 13000,
+          "indexedAt": "2026-12-15T11:08:31.995Z",
+          "previousThrough": "Current through Local Law 2026/171, enacted November 21, 2026,",
+          "changed": true
+        },
+        "rules": {
+          "label": "Rules of the City of New York",
+          "currentThrough": "Current through rules effective December 6, 2026.",
+          "sectionCount": 8815,
+          "indexedAt": "2026-12-15T11:08:54.804Z",
+          "previousThrough": "Current through rules effective November 29, 2026.",
+          "changed": true
+        }
+      }
+    },
+    {
       "date": "2026-11-27",
       "indexBuiltAt": "2026-11-27T02:49:32.628Z",
       "changed": false,
