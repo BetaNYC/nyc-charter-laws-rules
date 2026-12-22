@@ -7,7 +7,7 @@
 
 import { renderSection, bodyBlocks } from "../render-section.js";
 import { bodyHtml, copyId } from "./render-html.js";
-import { linkTarget, isLocalLaw } from "./model.js";
+import { linkTarget, isLocalLaw, webNotesFor, withWebNote } from "./model.js";
 import { page, breadcrumbs, breadcrumbJsonLd, searchForm, currentLine, possessiveHtml, officialLinks, latestRulesLine, bookCard } from "./layout.js";
 import { escapeHtml } from "./html.js";
 import { paragraphHtml } from "./disclaimer.js";
@@ -141,12 +141,12 @@ export function lawRecord(record, site) {
  * (issue #76) is an h2. A chapter, part or title page's copy of a section sits under that
  * section's h2, so its subheadings are h3 (sectionCopy).
  */
-export function lawText(record, book, { weightFor = null } = {}) {
+export function lawText(record, book, { weightFor = null, webNotes = webNotesFor([record]) } = {}) {
   const blocks = bodyBlocks(renderSection(record, record.structure));
   if (!blocks.length) return "";
   const html = bodyHtml(blocks, {
     fullCitation: record.fullCitation,
-    linkFor: (to) => linkTarget(to, book, record),
+    linkFor: (to, words) => withWebNote(linkTarget(to, book, record), to, words, webNotes),
     // Pagefind ranks a paragraph's words by its data-pagefind-weight (pagefind.app/docs/weighting:
     // 0 to 10, default 1, on a quadratic scale). Only a local-law note sets one (searchKind).
     weightFor: weightFor ? (b) => weightFor(b, blocks) : null,
@@ -332,11 +332,12 @@ ${s.next ? `<a class="next" href="${escapeHtml(s.next.path)}"><small>Next</small
  * Where a cross-reference in a page's copy of section `s` goes: to the copy on this page when its
  * target is one (`onPage(target)`), else where it goes on the section's own page. A reference into
  * another book never stays on the page, even when that book has a record with the same id (68
- * ids are in both the Charter and the Administrative Code).
+ * ids are in both the Charter and the Administrative Code). A web link takes its note from
+ * `webNotes`, the page's (webNotesFor of every record whose text is on the page).
  */
-export function copyLinkFor(s, onPage, book) {
-  return (to) => {
-    const t = linkTarget(to, book, s);
+export function copyLinkFor(s, onPage, book, webNotes = null) {
+  return (to, words) => {
+    const t = withWebNote(linkTarget(to, book, s), to, words, webNotes);
     if (!t || to?.kind || to.corpus !== book.corpus) return t;
     const target = book.byId.get(to.id);
     if (!target?.slug || !onPage(target)) return t;
@@ -344,9 +345,9 @@ export function copyLinkFor(s, onPage, book) {
   };
 }
 
-function sectionCopy(s, c, book, nameNote, site) {
+function sectionCopy(s, c, book, nameNote, site, webNotes) {
   const blocks = bodyBlocks(renderSection(s, s.structure));
-  const linkFor = copyLinkFor(s, (target) => target.chapter === c, book);
+  const linkFor = copyLinkFor(s, (target) => target.chapter === c, book, webNotes);
   return sectionBody(s, site, blocks.length ? `<div class="law">\n${bodyHtml(blocks, { fullCitation: s.fullCitation, linkFor, copyOf: s.slug, nameNote, headingLevel: 3 })}\n</div>` : "");
 }
 
@@ -381,6 +382,8 @@ ${c.sections.map((x) => `<li><a href="${escapeHtml(x.path)}">${escapeHtml(`${x.c
 </nav>`
     : `<p>No sections in this chapter.</p>`;
   const shared = (x) => (c.sections.filter((y) => y.citation === x.citation).length > 1 ? x.title : "");
+  // Web links whose words go to two addresses on this page (webNotesFor) tell them apart.
+  const webNotes = webNotesFor([c, ...c.sections]);
   const text = c.sections.length
     ? `<div class="chapter-text" data-pagefind-ignore="all">
 ${c.sections
@@ -388,7 +391,7 @@ ${c.sections
     (x) => `<div class="chapter-section" id="${escapeHtml(copyId(x.slug))}">
 <h2>${escapeHtml(`${x.citation}. ${x.title}`)}</h2>
 <p class="sec-tools"><a href="${escapeHtml(x.path)}" ${named("Open this section", x, shared(x))}>Open this section</a> <button type="button" class="copy-cite" data-cite="${escapeHtml(x.fullCitation)}" ${named("Copy citation", x, shared(x))} hidden>Copy citation</button> <span class="copy-status" role="status"></span></p>
-${sectionCopy(x, c, book, shared(x), site)}
+${sectionCopy(x, c, book, shared(x), site, webNotes)}
 </div>`
   )
   .join("\n")}
@@ -404,7 +407,7 @@ ${c.next ? `<a class="next" href="${escapeHtml(c.next.path)}"><small>Next</small
     breadcrumbs(crumbs),
     `<article class="law-page" data-pagefind-body>`,
     `<h1>${heading}</h1>`,
-    lawText(c, book),
+    lawText(c, book, { webNotes }),
     list,
     text,
     `</article>`,

@@ -20,6 +20,7 @@ import { bodyHtml, copyId } from "./render-html.js";
 import { page, breadcrumbs, breadcrumbJsonLd, bookCard } from "./layout.js";
 import { escapeHtml } from "./html.js";
 import { sourceErrorNote } from "./pages-source-errors.js";
+import { webNotesFor } from "./model.js";
 import {
   HOME,
   fileFor,
@@ -131,14 +132,17 @@ function adminDescription(record, where) {
 }
 
 /** A copy of one section's text on a chapter, part or title page; links to sections on the same page stay on it. */
-function sectionCopy(s, onPage, book, nameNote, site) {
+function sectionCopy(s, onPage, book, nameNote, site, webNotes) {
   const blocks = bodyBlocks(renderSection(s, s.structure));
-  const linkFor = copyLinkFor(s, (target) => onPage.has(target), book);
+  const linkFor = copyLinkFor(s, (target) => onPage.has(target), book, webNotes);
   return sectionBody(s, site, blocks.length ? `<div class="law">\n${bodyHtml(blocks, { fullCitation: s.fullCitation, linkFor, copyOf: s.slug, nameNote, headingLevel: 3 })}\n</div>` : "");
 }
 
-/** The jump list and full text of a run of sections (a whole holder or one part). */
-function sectionsBody(list, book, heading, site) {
+/**
+ * The jump list and full text of a run of sections (a whole holder or one part). `webNotes` is the
+ * page's (webNotesFor of every record whose text is on it); by default, these sections'.
+ */
+function sectionsBody(list, book, heading, site, webNotes = webNotesFor(list)) {
   if (!list.length) return { list: `<p>No sections here.</p>`, text: "" };
   const onPage = new Set(list);
   // Two sections on the page with one number: their controls' names add what tells them apart.
@@ -155,7 +159,7 @@ ${list
     (x) => `<div class="chapter-section" id="${esc(copyId(x.slug))}">
 <h2>${esc(sectionLine(x))}</h2>
 <p class="sec-tools"><a href="${esc(x.path)}" ${named("Open this section", x, shared(x))}>Open this section</a> <button type="button" class="copy-cite" data-cite="${esc(x.fullCitation)}" ${named("Copy citation", x, shared(x))} hidden>Copy citation</button> <span class="copy-status" role="status"></span></p>
-${sectionCopy(x, onPage, book, shared(x), site)}
+${sectionCopy(x, onPage, book, shared(x), site, webNotes)}
 </div>`
   )
   .join("\n")}
@@ -232,12 +236,14 @@ export function adminChapterPage(c, book, site) {
   const t = c.titleNode;
   const found = searchKind(c);
   const crumbs = crumbsTo(book, { title: t, chapter: c });
-  const body = c.parts ? { list: partsList(c, null), text: "" } : sectionsBody(c.sections, book, `Sections in ${c.citation}`, site);
+  // The page's text: the chapter's own, and its sections' unless they are on parts.
+  const webNotes = webNotesFor([c, ...(c.parts ? [] : c.sections)]);
+  const body = c.parts ? { list: partsList(c, null), text: "" } : sectionsBody(c.sections, book, `Sections in ${c.citation}`, site, webNotes);
   const main = [
     breadcrumbs(crumbs),
     `<article class="law-page" data-pagefind-body>`,
     !c.title ? `<h1>${esc(c.fullCitation)}</h1>` : citeHeading(c.fullCitation, c.title),
-    lawText(c, book, { weightFor: found.weightFor }),
+    lawText(c, book, { weightFor: found.weightFor, webNotes }),
     c.sections.length ? body.list : `<p>No sections in this chapter.</p>`,
     body.text,
     `</article>`,
