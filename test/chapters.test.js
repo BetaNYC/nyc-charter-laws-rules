@@ -169,7 +169,18 @@ describe("get_title", () => {
     }
     const records = getTitle("rules", "Title 15");
     assert.ok(records.length > 0 && records.every((s) => s.titleNumber === "15"), "only Title 15's records");
-    assert.ok(records.every((s, i) => i === 0 || s.level !== "Chapter" || /^Title 15, Chapter /.test(s.citation)), "chapters labeled with their title");
+    // A chapter-level record is labeled with its title and its own citation. Not every one is a
+    // "Chapter N": since December 2026 the publisher keeps Title 15's Water Board appendices
+    // under "Appendices", and Title 30 is mostly "Hotel Order #56 (2026)" and the like.
+    for (const [title, minUnnumbered] of [["15", 0], ["30", 1]]) {
+      const cited = new Map(readIndex("rules").map((s) => [s.id, s.citation]));
+      const chapters = getTitle("rules", `Title ${title}`).filter((s) => s.level === "Chapter");
+      assert.ok(chapters.length > 1, `Title ${title} has chapters`);
+      for (const s of chapters) assert.equal(s.citation, `Title ${title}, ${cited.get(s.id)}`, "labeled with its title");
+      const unnumbered = chapters.filter((s) => !/^Chapter \d/i.test(s.heading));
+      assert.ok(unnumbered.length >= minUnnumbered, `Title ${title}: chapter records with no number`);
+      for (const s of chapters) if (!unnumbered.includes(s)) assert.match(s.citation, /^Title \d+, Chapter \d/);
+    }
     assert.match(body(t), /^(\d+ records|Showing 1 to \d+ of \d+)[^\n]*\n\nTitle 15: [^\n]+\nTitle 15, Chapter /);
   });
 
