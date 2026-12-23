@@ -1156,6 +1156,11 @@ export function namesTitle(query: string): boolean {
   return Boolean(m?.[1] || m?.[2]);
 }
 
+/** A chapter label as getTitle compares it: one case, one space, one kind of dash, no trailing ".,;:". */
+function labelKey(s: string): string {
+  return s.replace(DASHES, "-").replace(/\s+/g, " ").trim().replace(/[\s.,;:]+$/, "").toLowerCase();
+}
+
 // "Chapter 70": that chapter's heading, then every record in it (in the Rules, every title's
 // Chapter 70). "Title 24": every chapter in Title 24 ("Title 16" is not 16-A or 16-B). "Title 3,
 // Chapter 1" or "3 RCNY Chapter 1": only the chapters numbered 1 among those. In an index built
@@ -1186,6 +1191,19 @@ export function getTitle(corpus: Corpus, title: string): Section[] {
     const own = loadCorpus(corpus).filter((r) => !listed.has(r.id) && r.titleNumber && sameTitle(r.titleNumber, t!));
     return [...own, ...records];
   }
+  // Any other label list_titles gives (issue #115): an Administrative Code chapter with its range,
+  // "Chapter 1 (§ 3-101 to § 3-196)"; a Rules chapter with no number, "Title 24, New York City
+  // Health Code". Matched whole, in any case, spacing and dash, with a trailing period, comma,
+  // colon or semicolon ignored; a label two chapters share gives both. A chapter with no number
+  // can be named without its title ("New York City Health Code") when only one title has that name.
+  const key = labelKey(q);
+  const all = chapterGroups(corpus).filter((g) => !TITLE_QUERY.test(g.label.replace(DASHES, "-")));
+  let named = all.filter((g) => labelKey(g.label) === key);
+  if (named.length === 0) {
+    named = all.filter((g) => !g.numbered && g.title !== null && g.label.startsWith(`Title ${g.title}, `) && labelKey(g.label.slice(`Title ${g.title}, `.length)) === key);
+    if (new Set(named.map((g) => g.title)).size > 1) named = [];
+  }
+  if (named.length > 0) return named.flatMap((g) => g.records);
   const sections = loadCorpus(corpus);
   // Match at the start of the citation or heading, requiring a token
   // boundary after the query (so "Chapter 1" ≠ "Chapter 10").

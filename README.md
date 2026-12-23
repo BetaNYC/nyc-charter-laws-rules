@@ -174,12 +174,14 @@ List the sections in a chapter: the chapter's heading, then the citation and hea
 
 In the Administrative Code and the Rules, `Title 24` gives every record the index places in that title, chapter by chapter, in the order `list_titles` gives: the numbered chapters, then the chapters with no number (in Title 24, the Health Code). Sections in no chapter come first (the Administrative Code's Title 31 has no chapters). `Title 15, Chapter 18` (or `15 RCNY Chapter 18`) gives only that title's Chapter 18. A Rules answer names each title on a line before its first chapter, as `list_titles` does. `Title 16` gives Title 16 alone. Titles 16-A and 16-B share its section numbers (16-A's sections are § 16-501 on), and are asked for as `Title 16-A` and `Title 16-B`. Through 0.6.2 the index recorded no titles, so `Title 16` brought 16-A and 16-B too (an Administrative Code chapter's title was worked out from its section numbers), and a Rules title found nothing; an index built before 0.7.0 still behaves that way. The Charter has no titles.
 
+Any label `list_titles` gives works here and gives all of that chapter's records (issue #115): an Administrative Code chapter with its range (`Chapter 1 (§ 3-101 to § 3-196)`), and a Rules chapter with no number by its name (`Title 24, New York City Health Code`, `Title 30, Hotel Order #56 (2026)`, `Title 15, Appendices`). Case, extra spaces, the kind of dash and a period, comma, colon or semicolon at the end do not matter; the rest must match whole. A label two chapters share gives both. The name without its title (`New York City Health Code`) works when only one title has a chapter with that name; a name several titles have (`Appendix A`) must be asked for with its title, and without it is looked up by prefix as before. A label that is only a number (an Administrative Code chapter with no § section, such as the Fire Code's `Chapter 2`) follows the rule for numbers and gives every chapter with it; ask for `Title 29, Chapter 2`. Through 0.8.3 these labels found nothing, or only the records whose own citation started with them (7 of the 84 records in `Title 15, Appendices`).
+
 The index is flat: each source file keeps its records in document order, and a chapter is its heading record plus the records after it, up to the next chapter record. Through 0.6.0 this tool returned only the chapter's heading record, and `Title 6` found nothing. Through 0.6.2 a chapter ran on into the next file whenever that file's chapter had no number: the Health Code (a chapter headed "New York City Health Code") was listed in Rules Chapter 21, the Administrative Code's local laws by year in the chapters before them, and Title 31's sections in Title 28's Chapter 3. Now a chapter record with no number (`Preamble`, `2016`, `New York City Health Code`), or a section in no chapter, ends the chapter before it; those records are in no chapter here, and `search` and `get_section` find them.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `corpus` | string | yes | `charter`, `admin_code`, or `rules` |
-| `title` | string | yes | A chapter (`Chapter 11`), or in the Administrative Code and the Rules a title (`Title 6`) or both (`Title 15, Chapter 18`) |
+| `title` | string | yes | A chapter (`Chapter 11`), or in the Administrative Code and the Rules a title (`Title 6`) or both (`Title 15, Chapter 18`); or any label `list_titles` gives (`Title 24, New York City Health Code`) |
 | `limit` | integer | no | Max records to return (default 200, max 1000) |
 | `offset` | integer | no | How many to skip, for the next page (default 0) |
 
@@ -188,6 +190,7 @@ get_title("charter", "Chapter 11")
 get_title("admin_code", "Title 6")
 get_title("admin_code", "Title 3, Chapter 1")
 get_title("rules", "Title 15, Chapter 18")
+get_title("rules", "Title 24, New York City Health Code")
 ```
 
 ---

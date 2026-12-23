@@ -111,3 +111,47 @@ test("get_title 'Title N' gives exactly the records with that title, for every t
     assert.deepEqual(chapters.filter((s) => !listed.has(s.heading)).map((s) => `${s.id} ${s.heading}`).slice(0, 10), [], `${corpus}: every titled chapter record is in list_titles`);
   }
 });
+
+// Issue #115: every label list_titles gives works in get_title, with all of that chapter's
+// records (a label two chapters share gives both). A label that reads as a bare chapter number,
+// such as an Administrative Code chapter with no § section ("Chapter 2", the Fire Code), keeps
+// get_title's rule for numbers: every chapter with that number, so it must hold this one's.
+// Ambiguity: a Rules chapter name that more than one title has ("Appendix A") is looked up as
+// before when asked for without its title.
+test("get_title gives every list_titles label all of its records, in all three documents", async () => {
+  const { chapterGroups } = await import("../../dist/corpus.js");
+  for (const corpus of ["charter", "admin_code", "rules"]) {
+    const want = new Map();
+    for (const g of chapterGroups(corpus)) want.set(g.label, [...(want.get(g.label) ?? []), ...g.records.map((r) => r.id)]);
+    let exact = 0;
+    for (const [label, ids] of want) {
+      const got = getTitle(corpus, label).map((r) => r.id);
+      if (/^Chapter [^\s,]+$/.test(label) && got.length > ids.length) {
+        const all = new Set(got);
+        assert.ok(ids.every((id) => all.has(id)), `${corpus} ${label}: every record of the chapter`);
+      } else {
+        assert.deepEqual(got, ids, `${corpus} ${label}`);
+        exact++;
+      }
+    }
+    assert.ok(exact > want.size * 0.95, `${corpus}: ${exact} of ${want.size} labels give exactly their chapter`);
+  }
+});
+
+test("a Rules chapter name more than one title has is that title's only when the title is named", { skip }, () => {
+  const byName = new Map();
+  for (const t of listTitles("rules")) {
+    const m = /^Title [^,]+, (.+)$/.exec(t.citation);
+    if (m && !/^Chapter /.test(m[1])) byName.set(m[1], [...(byName.get(m[1]) ?? []), t.citation]);
+  }
+  const shared = [...byName].filter(([, labels]) => new Set(labels).size > 1);
+  if (shared.length === 0) return;
+  for (const [name, labels] of shared) {
+    const got = getTitle("rules", name).map((r) => r.id);
+    const re = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w.-])`, "i");
+    const before = rules.filter((s) => re.test(s.citation) || re.test(s.heading)).map((s) => s.id);
+    assert.deepEqual(got, before, `"${name}" (${labels.join("; ")}): looked up as before`);
+  }
+  const single = [...byName].find(([, labels]) => labels.length === 1);
+  if (single) assert.deepEqual(getTitle("rules", single[0]).map((r) => r.id), getTitle("rules", single[1][0]).map((r) => r.id), single[0]);
+});

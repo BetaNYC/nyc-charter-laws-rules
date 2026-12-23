@@ -494,7 +494,7 @@ const SHAPES = {
   },
   get_title: {
     corpus: CORPUS.describe("Which document"),
-    title: z.string().describe("A chapter ('Chapter 11'), or in the Administrative Code and the Rules a title ('Title 6') or both ('Title 15, Chapter 18')"),
+    title: z.string().describe("A chapter ('Chapter 11'), or in the Administrative Code and the Rules a title ('Title 6') or both ('Title 15, Chapter 18'), or any label list_titles gives ('Title 24, New York City Health Code')"),
     limit: z.number().int().min(1).max(1000).optional().describe("Max records to return (default 200, max 1000)"),
     offset: z.number().int().min(0).optional().describe("How many to skip, to get the next page (default 0)"),
   },
@@ -538,7 +538,7 @@ export const TOOLS = annotateTools([
   {
     name: "get_title",
     title: "Get a chapter or title",
-    description: `List a chapter's sections in order: its heading, then each section's citation and heading (get_section gives the text). 'Chapter 70' gives every chapter with that number. Administrative Code and Rules: 'Title 24' gives every record in that title, chapter by chapter, including chapters with no number such as the Health Code ('Title 16' is not 16-A); 'Title 15, Chapter 18' gives only its Chapter 18. Numbers match whole: 'Chapter 1' is not 'Chapter 10' or 'Chapter 1-A'.`,
+    description: `List a chapter's sections in order: its heading, then each section's citation and heading (get_section gives the text). 'Chapter 70' gives every chapter with that number. Administrative Code and Rules: 'Title 24' gives every record in that title, chapter by chapter, including chapters with no number such as the Health Code ('Title 16' is not 16-A); 'Title 15, Chapter 18' gives only its Chapter 18. Any label list_titles gives works, such as 'Title 24, New York City Health Code' or 'Chapter 1 (§ 3-101 to § 3-196)'; a chapter name several titles share ('Appendix A') needs its title. Numbers match whole: 'Chapter 1' is not 'Chapter 10' or 'Chapter 1-A'.`,
     inputSchema: inputSchema(SHAPES.get_title),
   },
   {
