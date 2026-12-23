@@ -99,6 +99,14 @@ Dates are New York (America/New_York). A hand-bumped version is headed
   New York City Health Code" or "Chapter 1 (§ 3-101 to § 3-196)", and gives all of that
   chapter's records. Through 0.8.3 most of these names found nothing (issue #115). See
   [WHATS-CHANGED.md](WHATS-CHANGED.md).
+- Records that share one citation can each be fetched (issue #121). 204 records share 80
+  citations; `get_section` lists each with its `id` and returns the one whose `id` you pass.
+  `search` and `get_title` show the `id` too.
+- A not-found answer for a citation that names its book says only that book was searched, and
+  names the book that has the section when another does (issue #121).
+- `get_title` for "Appendix A" in the Rules names the two titles that have one and asks which.
+  A chapter label with its title number, such as "Title 11, Chapter 6 (§ 11-601 to § 11-690)",
+  is found, and `get_section` given a chapter label points to `get_title` (issue #121).
 - The law text is the same as v0.8.3.
 
 ## v0.8.3 — 2026-12-23
