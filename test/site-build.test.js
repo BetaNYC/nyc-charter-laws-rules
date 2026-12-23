@@ -11,13 +11,13 @@
 
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, relative } from "node:path";
 import { tmpdir } from "node:os";
-import { buildFixtureSite, buildFixtureData, writeFixtureData, ROOT, FIXED_NOW } from "./site/fixture-site.mjs";
+import { buildFixtureSite, buildFixtureData, writeFixtureData, buildRulesFixtureSite, ROOT, FIXED_NOW } from "./site/fixture-site.mjs";
 import { buildSite, currentThroughLine, BUILD_MARKER } from "../scripts/lib/site/build.js";
-import { loadBook, chapterOrderKey, sectionSlug, chapterSlug, shortHeading, linkHref, linkTarget } from "../scripts/lib/site/model.js";
+import { loadBook, chapterOrderKey, sectionSlug, chapterSlug, shortHeading, linkHref, linkTarget, webNote, webNoteCandidates, webNotesFor } from "../scripts/lib/site/model.js";
 import { readFooter, disclaimerParagraphs, plainParagraph } from "../scripts/lib/site/disclaimer.js";
 import { newYorkDay, newYorkLongDate, newYorkIso } from "../scripts/lib/site/clock.js";
 import { readBlocks, bodyHtml, isHistoryLine, isTable, copyId } from "../scripts/lib/site/render-html.js";
@@ -185,6 +185,152 @@ test("linkHref leaves unresolved, ambiguous and other-book links as plain text",
     linkFor: (to) => linkTarget(to, site.book, null),
   });
   assert.ok(html.includes(`aria-label="eight, ${escapeHtml(s.fullCitation)}"`) && html.includes(`aria-label="eight, ${escapeHtml(t.fullCitation)}"`), html);
+});
+
+// Deploy of 2026-12-15: the publisher links "L.L. 2026/028, 1/17/2026, eff. 1/1/2027" to one
+// Legistar record in Admin Code § 19-305 and to another in § 19-308, on the same chapter page
+// (WCAG 2.4.4). A title of the fixtures' own (Title 44), in the publisher's XML: Chapter 1 has
+// that pair; it and Chapter 2 each have one "L.L. 2026/145" link, to two addresses, never on one
+// page (as § 19-160 and § 19-160.5); Chapter 3 has http and https of one address, and one
+// Legistar ID with two GUIDs, under the same words.
+const T44 = (() => {
+  const A = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=7075827&GUID=AAA&Options=ID|Text|&Search=";
+  const B = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=8034440&GUID=BBB&Options=ID|Text|&Search=";
+  const C = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=1111111&GUID=CCC";
+  const D = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=2222222&GUID=DDD";
+  const H1 = "http://example.org/law?a=1&b=<2>";
+  const H2 = "https://example.org/law?a=1&b=<2>";
+  const G1 = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=5555555&GUID=G1";
+  const G2 = "https://legistar.council.nyc.gov/LegislationDetail.aspx?ID=5555555&GUID=G2";
+  const W028 = "L.L. 2026/028, 1/17/2026, eff. 1/1/2027";
+  const x = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const link = (url, words) => `<LINK style-name="Web" style-name-escaped="Web" style-id="0-0-0-23" type="Web" url="${x(url)}">${x(words)}</LINK>`;
+  const section = (id, sec, body) => `
+		<LEVEL style-name="Section" style-name-escaped="Section" level-depth="3" toc-section="true">
+			<RECORD id="0-0-0-${id}" number="${id}" version="1">
+				<HEADING>§ ${sec} Section ${sec}.</HEADING>
+				<PARA>§ ${sec} Section ${sec}.</PARA>
+			</RECORD>
+			<LEVEL style-name="Normal Level" style-name-escaped="Normal-Level" level-depth="0" toc-section="false">
+				<RECORD id="0-0-0-${id + 1}" number="${id + 1}" version="1"><PARA>Amended by ${body}.</PARA></RECORD>
+			</LEVEL>
+		</LEVEL>`;
+  const chapter = (id, n, sections) => `
+	<LEVEL style-name="Chapter" style-name-escaped="Chapter" level-depth="2">
+		<RECORD id="0-0-0-${id}" number="${id}" version="1">
+			<HEADING>Chapter ${n}: Chapter ${n}</HEADING>
+			<PARA><DESTINATION id="0-0-0-${id + 5000}" name="T44C00${n}"/>Chapter ${n}: Chapter ${n}</PARA>
+		</RECORD>${sections.join("")}
+	</LEVEL>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<DOCUMENT source-infobase-name="Rules" default-split-level="Chapter">
+<LEVEL style-name="Title" style-name-escaped="Title" level-depth="1">
+	<RECORD id="0-0-0-700" number="700" version="1">
+		<HEADING>Title 44: Fixture</HEADING>
+		<PARA><DESTINATION id="0-0-0-5700" name="Title 44"/>Title 44: Fixture</PARA>
+	</RECORD>${[
+    chapter(710, 1, [section(712, "1-01", `${link(A, W028)} and ${link(C, "L.L. 2026/145")}`), section(714, "1-02", link(B, W028))]),
+    chapter(720, 2, [section(722, "2-01", link(D, "L.L. 2026/145"))]),
+    chapter(730, 3, [section(732, "3-01", `${link(H1, "Same words")} and ${link(G1, "Other words")}`), section(734, "3-02", `${link(H2, "Same words")} and ${link(G2, "Other words")}`)]),
+  ].join("")}
+</LEVEL>
+</DOCUMENT>`;
+  return { xml, A, B, C, D, H1, H2, G1, G2, W028 };
+})();
+
+test("web links: the same words to two addresses on one page get names that tell them apart, and only there", async () => {
+  const { xml, A, B, C, D, H1, H2, G1, G2, W028 } = T44;
+  assert.equal(webNote(A), "Legistar ID 7075827");
+  assert.equal(webNote("https://www.example.org/other?q=1"), "example.org");
+  assert.deepEqual(webNoteCandidates("https://example.org/other?q=1"), ["example.org", "example.org/other"]);
+  const built = await buildRulesFixtureSite({ extra: [xml] });
+  try {
+    const rd = (rel) => readFileSync(join(built.outDir, rel), "utf8");
+    // Each web link on a page: [href, aria-label or null, visible words].
+    const links = (html) =>
+      [...html.matchAll(/<a class="external" href="([^"]*)"(?: aria-label="([^"]*)")?>([\s\S]*?)<\/a>/g)].map((m) => [unescapeHtml(m[1]), m[2] === undefined ? null : unescapeHtml(m[2]), unescapeHtml(m[3].replace(/<[^>]*>/g, ""))]);
+    const named = (words, note) => `${words}, ${note}`;
+    // Chapter 1's page holds both L.L. 2026/028 links: two names, each with its words first (label in name).
+    const c1 = links(rd("rules/titles/44/chapters/1.html"));
+    assert.deepEqual(c1, [
+      [A, named(W028, "Legistar ID 7075827"), W028],
+      [C, null, "L.L. 2026/145"],
+      [B, named(W028, "Legistar ID 8034440"), W028],
+    ]);
+    // Each section's own page holds one of them: its words are its name.
+    assert.deepEqual(links(rd("rules/titles/44/sections/1-01.html")), [[A, null, W028], [C, null, "L.L. 2026/145"]]);
+    assert.deepEqual(links(rd("rules/titles/44/sections/1-02.html")), [[B, null, W028]]);
+    // "L.L. 2026/145" goes to two addresses in the book, never on one page: no note anywhere.
+    assert.deepEqual(links(rd("rules/titles/44/chapters/2.html")), [[D, null, "L.L. 2026/145"]]);
+    assert.deepEqual(links(rd("rules/titles/44/sections/2-01.html")), [[D, null, "L.L. 2026/145"]]);
+    // http and https of one address, and one Legistar ID with two GUIDs, are two places that no
+    // short note tells apart (host, Legistar ID, host and path all match): they are numbered.
+    const c3html = rd("rules/titles/44/chapters/3.html");
+    assert.deepEqual(links(c3html), [
+      [H1, named("Same words", "link 1 of 2"), "Same words"],
+      [G1, named("Other words", "link 1 of 2"), "Other words"],
+      [H2, named("Same words", "link 2 of 2"), "Same words"],
+      [G2, named("Other words", "link 2 of 2"), "Other words"],
+    ]);
+    assert.ok(!c3html.includes("b=<2>") && !/aria-label="[^"]*\?/.test(c3html), "no address query in a name");
+    // No two links on a page share a name and differ in address.
+    for (const page of [c1, links(c3html)]) {
+      const byName = new Map();
+      for (const [href, label, words] of page) {
+        const n = (label ?? words).toLowerCase();
+        if (!byName.has(n)) byName.set(n, new Set());
+        byName.get(n).add(href);
+      }
+      for (const [n, hrefs] of byName) assert.equal(hrefs.size, 1, `${n} goes to ${[...hrefs].join(", ")}`);
+    }
+  } finally {
+    rmSync(join(built.outDir, ".."), { recursive: true, force: true });
+  }
+});
+
+test("webNotesFor keeps every name on the page unique, not just within one set of words", () => {
+  const rec = (...ls) => {
+    let text = "";
+    const links = ls.map(([words, url, kind = "web"]) => {
+      const start = text.length;
+      text += words + " ";
+      return { start, end: start + words.length, to: kind === "web" ? { kind, url } : { corpus: "admin", id: url } };
+    });
+    return { text, structure: { links } };
+  };
+  // "Law" goes to a.org and b.org; another link's own words are "Law, a.org": the hosts would make
+  // a second "Law, a.org", so the notes move on to host and path.
+  const notes = webNotesFor([rec(["Law", "https://a.org/x"], ["Law", "https://b.org/y"], ["Law, A.org", "https://c.org/"])]);
+  assert.deepEqual(Object.fromEntries(notes), { "law\nhttps://a.org/x": "a.org/x", "law\nhttps://b.org/y": "b.org/y" });
+  // Words reserved by a link into the site count too, and so does an earlier set's note: here host
+  // and host-and-path are both taken, so the notes are numbered.
+  const n2 = webNotesFor([rec(["Law", "https://a.org/x"], ["Law", "https://b.org/y"], ["Law, a.org", "1"], ["law, b.org/y", "https://d.org/"])]);
+  assert.deepEqual([...n2.values()], ["link 1 of 2", "link 2 of 2"]);
+  // And when even that is taken, a further number tells them apart.
+  const n3 = webNotesFor([rec(["Law", "https://a.org/x"], ["Law", "https://a.org/x?y"], ["Law, link 1 of 2", "https://z.org/"])]);
+  assert.deepEqual([...n3.values()], ["web link 1 of 2, 2", "web link 2 of 2, 2"]);
+});
+
+test("webNotesFor never puts a long query string in a name (Outlook Safe Links, 66 RCNY Chapter 18)", () => {
+  const safe = (target) => `https://nam12.safelinks.protection.outlook.com/?url=${encodeURIComponent(target)}&data=05%7C02%7C${"x".repeat(300)}&reserved=0`;
+  const words = "rules";
+  const rec = (url) => ({ text: words, structure: { links: [{ start: 0, end: words.length, to: { kind: "web", url } }] } });
+  const notes = webNotesFor([rec(safe("https://www1.nyc.gov/a")), rec(safe("https://www1.nyc.gov/b"))]);
+  assert.deepEqual([...notes.values()], ["link 1 of 2", "link 2 of 2"]);
+  // A Safe Link beside an ordinary link: the hosts tell them apart.
+  const n2 = webNotesFor([rec(safe("https://www1.nyc.gov/a")), rec("https://www1.nyc.gov/a")]);
+  assert.deepEqual(new Set(n2.values()), new Set(["nam12.safelinks.protection.outlook.com", "www1.nyc.gov"]));
+  for (const n of [...notes.values(), ...n2.values()]) assert.ok(`${words}, ${n}`.length <= 120, n);
+  // A long path is not a short note either.
+  assert.deepEqual(webNoteCandidates(`https://example.org/${"p".repeat(80)}`), ["example.org"]);
+});
+
+test("webNotesFor numbers the notes when even the addresses match as names do", () => {
+  const words = "L.L. 1";
+  const rec = (url) => ({ text: words, structure: { links: [{ start: 0, end: words.length, to: { kind: "web", url } }] } });
+  const notes = webNotesFor([rec("https://example.org/A"), rec("https://example.org/a"), rec("https://example.org/b")]);
+  assert.deepEqual([...notes.values()], ["link 1 of 3", "link 2 of 3", "link 3 of 3"]);
+  assert.deepEqual(webNotesFor([rec("https://example.org/a"), rec("https://example.org/a")]).size, 0);
 });
 
 test("every page but About has the bottom box: current through, the bold line, the disclaimer link", () => {

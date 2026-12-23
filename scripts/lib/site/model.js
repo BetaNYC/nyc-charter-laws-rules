@@ -178,6 +178,101 @@ export function loadBook({ corpus, indexJsonText, structure, versions }) {
   };
 }
 
+/** A link's words as the tests compare names: spaces collapsed, lower case. */
+const nameKey = (words) => String(words ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The key of one web link on a page: its words (as nameKey) and its address. */
+export const webLinkKey = (words, url) => `${nameKey(words)}\n${url}`;
+
+/** A short path is one that fits in a link's name: no longer than this, address and host together. */
+const SHORT_NOTE = 60;
+
+/**
+ * The short notes that may tell a web address apart, most preferred first: a Legistar record's
+ * ID (nyc.legistar.com or legistar.council.nyc.gov) ("Legistar ID 8034440"), else its host
+ * ("example.org"); then its host and path ("example.org/law"), if short. Never a query string:
+ * some addresses carry hundreds of characters there (Outlook Safe Links in 66 RCNY Chapter 18).
+ */
+export function webNoteCandidates(url) {
+  const id = /^https?:\/\/[^/]*legistar[^/]*\/[^#]*[?&]ID=(\d+)/i.exec(url)?.[1];
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return id ? [`Legistar ID ${id}`] : [];
+  }
+  const host = u.hostname.replace(/^www\./i, "");
+  const path = u.pathname.replace(/\/+$/, "");
+  const withPath = path && `${host}${path}`.length <= SHORT_NOTE ? `${host}${path}` : null;
+  return [id ? `Legistar ID ${id}` : host, withPath].filter(Boolean);
+}
+
+/** A web address's first note (webNoteCandidates): "Legistar ID 8034440", else its host. */
+export const webNote = (url) => webNoteCandidates(url)[0] ?? "";
+
+/**
+ * The publisher sometimes gives two web links the same words and two addresses (L.L. 2026/028 in
+ * § 19-305 goes to one Legistar record; the same words in § 19-308 go to another). A page that
+ * holds both would have one link name going to two places (WCAG 2.4.4). So, for the records whose
+ * text is on one page (a section page: the section; a chapter page: the chapter and its
+ * sections), each web link whose words go to two or more addresses on that page gets a note:
+ * webLinkKey(words, address) to note. linkTarget's callers add it to the link's name
+ * ("<words>, <note>"). Other links, and the same links on a page that holds only one of the
+ * addresses, keep their words.
+ *
+ * Every name on the page must stay unique, not just within one set of words: "Law, a.org" made
+ * from the words "Law" must not match a link whose own words are "Law, a.org". So a set of words
+ * takes the first level whose names (as names compare: case and spacing aside) are unique among
+ * themselves and unused on the page: each address's first note (webNoteCandidates), then its
+ * second (host and path, when short), then "link 1 of 2" in address order (then "web link 1 of 2,
+ * 2", "…, 3" in the unlikely case even that is taken).
+ */
+export function webNotesFor(records) {
+  const byWords = new Map();
+  const links = [];
+  for (const r of records) {
+    for (const l of r?.structure?.links ?? []) {
+      const k = nameKey((r.text ?? "").slice(l.start, l.end));
+      if (!k) continue;
+      const web = l.to?.kind === "web" && /^https?:\/\//i.test(l.to.url ?? "");
+      links.push({ k, web, url: l.to?.url });
+      if (!web) continue;
+      if (!byWords.has(k)) byWords.set(k, new Set());
+      byWords.get(k).add(l.to.url);
+    }
+  }
+  const groups = [...byWords].filter(([, set]) => set.size >= 2).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const noted = new Set(groups.map(([k]) => k));
+  // Names that stay as they are: every link (web or not) whose words get no note. (A link into the
+  // site may add its target's name after its words; its words alone are still reserved.)
+  const taken = new Set(links.filter((l) => !(l.web && noted.has(l.k))).map((l) => l.k));
+  const webNotes = new Map();
+  for (const [k, set] of groups) {
+    const urls = [...set].sort();
+    const n = urls.length;
+    const fits = (notes) => {
+      if (notes.some((x) => !x)) return false;
+      const names = notes.map((x) => nameKey(`${k}, ${x}`));
+      return new Set(names).size === n && names.every((x) => !taken.has(x));
+    };
+    const levels = [0, 1].map((i) => urls.map((u) => webNoteCandidates(u)[i]));
+    let notes = levels.find(fits) ?? urls.map((_, i) => `link ${i + 1} of ${n}`);
+    for (let j = 2; !fits(notes); j++) notes = urls.map((_, i) => `web link ${i + 1} of ${n}, ${j}`);
+    urls.forEach((u, i) => {
+      webNotes.set(`${k}\n${u}`, notes[i]);
+      taken.add(nameKey(`${k}, ${notes[i]}`));
+    });
+  }
+  return webNotes;
+}
+
+/** A web link's target with its page note (webNotesFor), if it has one; any other target as it is. */
+export function withWebNote(target, to, words, webNotes) {
+  if (!target || to?.kind !== "web" || !webNotes) return target;
+  const note = webNotes.get(webLinkKey(words, to.url));
+  return note ? { ...target, label: note } : target;
+}
+
 /**
  * Where a cross-reference goes on this site, or null to leave it as plain text: a link the
  * structure marks unresolved or ambiguous, a link into a book the site does not have yet,

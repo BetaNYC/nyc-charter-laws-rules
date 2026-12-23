@@ -84,7 +84,7 @@ function ednoteLead(b) {
  * @param {Array} blocks         renderSection's body blocks (bodyBlocks(renderSection(...)))
  * @param {object} ctx
  * @param {string} ctx.fullCitation   "NYC Charter § 259", for subdivision names
- * @param {(to: object) => ({href: string, label?: string}|string|null)} ctx.linkFor
+ * @param {(to: object, words: string) => ({href: string, label?: string}|string|null)} ctx.linkFor
  *        where a cross-reference goes, or null for plain text. `label` names the target
  *        ("NYC Charter § 8"); when the linked words are not already that name, the link's
  *        accessible name is "<words>, <label>", so "eight" linking to Chapter 8 and "eight"
@@ -267,11 +267,11 @@ function linkSpans(text, links, linkFor, from, spans) {
   let last = from;
   for (const l of links) {
     if (l.start < last) continue; // overlapping marks: keep the first
-    const target = linkFor(l.to);
+    const words = text.slice(l.start, l.end).trim();
+    const target = linkFor(l.to, words);
     if (!target) continue;
     const { href, label } = typeof target === "string" ? { href: target } : target;
     const external = /^https?:\/\//i.test(href);
-    const words = text.slice(l.start, l.end).trim();
     const name = label && words !== label ? ` aria-label="${escapeHtml(`${words}, ${label}`)}"` : "";
     spans.push({
       start: l.start,
