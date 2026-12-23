@@ -227,25 +227,36 @@ export const webNote = (url) => webNoteCandidates(url)[0] ?? "";
  * second (host and path, when short), then "link 1 of 2" in address order (then "web link 1 of 2,
  * 2", "…, 3" in the unlikely case even that is taken).
  */
-export function webNotesFor(records) {
+export function webNotesFor(records, book = null) {
   const byWords = new Map();
   const links = [];
+  // A link into the site may add its target's name after its words ("eight, NYC Charter § 8",
+  // linkTarget). With `book`, that whole name is what the page shows a screen reader, so a web
+  // link whose own words are that name must be told apart too, even when it is the only address
+  // for its words.
+  const internal = new Set();
   for (const r of records) {
     for (const l of r?.structure?.links ?? []) {
-      const k = nameKey((r.text ?? "").slice(l.start, l.end));
+      const raw = (r.text ?? "").slice(l.start, l.end).trim();
+      const k = nameKey(raw);
       if (!k) continue;
       const web = l.to?.kind === "web" && /^https?:\/\//i.test(l.to.url ?? "");
       links.push({ k, web, url: l.to?.url });
-      if (!web) continue;
+      if (!web) {
+        internal.add(k);
+        const t = book ? linkTarget(l.to, book, r) : null;
+        if (t?.label && raw !== t.label) internal.add(nameKey(`${raw}, ${t.label}`));
+        continue;
+      }
       if (!byWords.has(k)) byWords.set(k, new Set());
       byWords.get(k).add(l.to.url);
     }
   }
-  const groups = [...byWords].filter(([, set]) => set.size >= 2).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const groups = [...byWords].filter(([k, set]) => set.size >= 2 || internal.has(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const noted = new Set(groups.map(([k]) => k));
-  // Names that stay as they are: every link (web or not) whose words get no note. (A link into the
-  // site may add its target's name after its words; its words alone are still reserved.)
-  const taken = new Set(links.filter((l) => !(l.web && noted.has(l.k))).map((l) => l.k));
+  // Names that stay as they are: every link (web or not) whose words get no note, and every
+  // link into the site's full name.
+  const taken = new Set([...links.filter((l) => !(l.web && noted.has(l.k))).map((l) => l.k), ...internal]);
   const webNotes = new Map();
   for (const [k, set] of groups) {
     const urls = [...set].sort();
@@ -256,7 +267,7 @@ export function webNotesFor(records) {
       return new Set(names).size === n && names.every((x) => !taken.has(x));
     };
     const levels = [0, 1].map((i) => urls.map((u) => webNoteCandidates(u)[i]));
-    let notes = levels.find(fits) ?? urls.map((_, i) => `link ${i + 1} of ${n}`);
+    let notes = levels.find(fits) ?? urls.map((_, i) => (n === 1 ? "web link" : `link ${i + 1} of ${n}`));
     for (let j = 2; !fits(notes); j++) notes = urls.map((_, i) => `web link ${i + 1} of ${n}, ${j}`);
     urls.forEach((u, i) => {
       webNotes.set(`${k}\n${u}`, notes[i]);

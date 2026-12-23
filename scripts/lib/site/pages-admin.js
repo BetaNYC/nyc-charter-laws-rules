@@ -142,7 +142,7 @@ function sectionCopy(s, onPage, book, nameNote, site, webNotes) {
  * The jump list and full text of a run of sections (a whole holder or one part). `webNotes` is the
  * page's (webNotesFor of every record whose text is on it); by default, these sections'.
  */
-function sectionsBody(list, book, heading, site, webNotes = webNotesFor(list)) {
+function sectionsBody(list, book, heading, site, webNotes = webNotesFor(list, book)) {
   if (!list.length) return { list: `<p>No sections here.</p>`, text: "" };
   const onPage = new Set(list);
   // Two sections on the page with one number: their controls' names add what tells them apart.
@@ -237,7 +237,7 @@ export function adminChapterPage(c, book, site) {
   const found = searchKind(c);
   const crumbs = crumbsTo(book, { title: t, chapter: c });
   // The page's text: the chapter's own, and its sections' unless they are on parts.
-  const webNotes = webNotesFor([c, ...(c.parts ? [] : c.sections)]);
+  const webNotes = webNotesFor([c, ...(c.parts ? [] : c.sections)], book);
   const body = c.parts ? { list: partsList(c, null), text: "" } : sectionsBody(c.sections, book, `Sections in ${c.citation}`, site, webNotes);
   const main = [
     breadcrumbs(crumbs),
