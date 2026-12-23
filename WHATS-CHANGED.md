@@ -7,20 +7,6 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
-<!-- Draft for the next hand release (issue #115). This repo's gate (scripts/auto-release.js
-check-whats-changed) refuses an "Unreleased" entry without a hand version bump, so the entry
-waits here. In the version-bump pull request, remove these comment lines and set the MCP version. -->
-<!--
-## Unreleased: Asking for a chapter by its listed name found nothing
-
-- **Tags:** MCP, Correction
-- **What changed:** list_titles names some chapters in a way get_title could not find. Asking get_title for "Title 24, New York City Health Code" found nothing, and so did the Rent Guidelines Board's yearly orders in Title 30, the appendices in Titles 2, 55 and 62, and every Administrative Code chapter listed with its section range, such as "Chapter 1 (§ 3-101 to § 3-196)". "Title 15, Appendices", the Water Board's rate schedule, gave 7 of its 84 records and did not say the rest were missing. Now every name list_titles gives works in get_title and gives all of that chapter's records, in pages as before. Case, extra spaces and a period at the end do not matter. A chapter's name without its title, such as "New York City Health Code", works when only one title has a chapter with that name. "Appendix A" is in Titles 2 and 55, so ask for "Title 2, Appendix A" or "Title 55, Appendix A". Asking for a whole title ("Title 24") or a numbered chapter ("Title 15, Chapter 18") gives the same answer as before. The law text did not change.
-- **If you used the old numbers:** If get_title told you one of these chapters had no sections, or you listed "Title 15, Appendices" with it, ask again. Asking for the whole title, such as "Title 24", always gave every record.
-- **Who it affects:** Anyone who lists the Health Code, the Rent Guidelines Board's orders, the Rules' appendices or an Administrative Code chapter with get_title.
-- **MCP version:** [nyc-charter-laws-rules](RELEASES.md)
-- **More detail:** [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/115)
--->
-
 ## 2026-12-10: The Law Reader's tools for AI assistants work in regular Chrome
 
 - **Tags:** Site
