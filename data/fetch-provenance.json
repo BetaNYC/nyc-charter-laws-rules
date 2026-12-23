@@ -25,14 +25,14 @@
     },
     "rules": {
       "url": "https://files.amlegal.com/pdffiles/NewYorkCity/Rules/XML.zip",
-      "bytes": 59562025,
-      "sha256": "9b18bf168395cc594158e1e755a3f9e18e01386daa6cf7fbeea03bcc32e5835c",
+      "bytes": 59615165,
+      "sha256": "9190bb63c038ab97ecce3172eef673cfee0b0ab8fdaae3936843ab4cd3187f60",
       "contentType": "application/zip",
-      "lastModified": "Mon, 14 Dec 2026 14:24:43 GMT",
-      "etag": "\"6b1ffc2b-38cd829\"",
-      "xmlFiles": 770,
-      "currentThrough": "Current through rules effective December 6, 2026.",
-      "firstFetchedAt": "2026-12-15T11:08:06.263Z"
+      "lastModified": "Mon, 21 Dec 2026 14:28:19 GMT",
+      "etag": "\"6b293783-38da7bd\"",
+      "xmlFiles": 771,
+      "currentThrough": "Current through rules effective December 10, 2026.",
+      "firstFetchedAt": "2026-12-23T11:06:07.652Z"
     }
   }
 }

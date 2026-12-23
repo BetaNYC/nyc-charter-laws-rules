@@ -93,6 +93,10 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
+## v0.8.3 — 2026-12-23
+
+- Automatic data release. Bundled law text refreshed: Rules eff. December 6, 2026 -> eff. December 10, 2026. No code changes beyond what was already merged to `main`.
+
 ## v0.8.2 — 2026-12-15
 
 - Automatic data release. Bundled law text refreshed: Charter LL 2026/171 -> LL 2026/178; Admin Code LL 2026/171 -> LL 2026/178; Rules eff. November 29, 2026 -> eff. December 6, 2026. No code changes beyond what was already merged to `main`.

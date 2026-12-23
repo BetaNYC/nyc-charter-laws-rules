@@ -978,13 +978,13 @@ The complete, dated record of **every index rebuild** lives in **[CHANGELOG.md](
 The block below is stamped automatically with the most recent rebuild every time `npm run update-changelog` runs — see [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 <!-- LATEST_INDEX_UPDATE:START -->
-**Last index update:** 2026-12-15 — ⬆️ Updated
+**Last index update:** 2026-12-23 — ⬆️ Updated
 
 | Corpus | Current through | Sections |
 |---|---|---|
 | NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 |
 | NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 |
-| Rules of the City of New York | Current through rules effective December 6, 2026. | 8,815 |
+| Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 |
 <!-- LATEST_INDEX_UPDATE:END -->
 
 ### Release history
