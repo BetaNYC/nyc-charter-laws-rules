@@ -11,6 +11,8 @@ import {
   getSection,
   listTitles,
   getTitle,
+  findTitle,
+  sharesCitation,
   namesTitle,
   getVersions,
   fullCitation,
@@ -19,6 +21,7 @@ import {
   isEmptyQuery,
   type Corpus,
   type SearchMode,
+  type Section,
 } from "./corpus.js";
 import { createBetanycTools, annotateTools, toolError, provenance, type ObjectJsonSchema } from "./betanyc-tools.js";
 import { PACKAGE_VERSION } from "./version.js";
@@ -435,6 +438,12 @@ function titleName(s: { corpus: Corpus; titleNumber?: string }): string | undefi
   return s.titleNumber ? titleHeadings(s.corpus).get(s.titleNumber) : undefined;
 }
 
+// " [id 0-0-0-157590]" after a record whose full citation another record of its document has
+// (issue #121), so get_section can fetch it with `id`; "" for every other record.
+function idTag(s: Section): string {
+  return sharesCitation(s) ? ` [id ${s.id}]` : "";
+}
+
 // Rules lists (list_titles, get_title) name each title once, on its own line before its first
 // chapter, with a blank line before it (issue #59): every Rules title has its own Chapter 1, and
 // a title is an agency's. An item with no `titleHeading` never starts a title. Other documents'
@@ -486,6 +495,7 @@ const SHAPES = {
     corpus: CORPUS.optional().describe("Which document to look in (default: all three)"),
     max_chars: z.number().int().min(MIN_MAX_CHARS).max(MAX_MAX_CHARS).optional().describe(`Most characters of text per answer (default ${DEFAULT_MAX_CHARS}, ${MIN_MAX_CHARS} to ${MAX_MAX_CHARS}); longer text comes in parts`),
     offset: z.number().int().min(0).optional().describe("Where to start: characters into a section's text, or matches into a list (default 0)"),
+    id: z.string().optional().describe("The '[id …]' a list gives, to get one of several records that share a citation"),
   },
   list_titles: {
     corpus: CORPUS.describe("Which document to list"),
@@ -598,7 +608,7 @@ export async function callTool(name: string, args: unknown) {
         const body = results
           .map((s) => {
             cut ||= s.text.length > SNIPPET_CHARS;
-            return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}\n${snippet(s.text, patterns)}`;
+            return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}${idTag(s)}\n${snippet(s.text, patterns)}`;
           })
           .join("\n\n---\n\n");
         const cutNote = cut
@@ -610,8 +620,19 @@ export async function callTool(name: string, args: unknown) {
       }
 
       case "get_section": {
-        const { citation, corpus, max_chars, offset } = parseArgs("get_section", SHAPES.get_section, args);
-        const result = getSection(citation, corpus);
+        const { citation, corpus, max_chars, offset, id } = parseArgs("get_section", SHAPES.get_section, args);
+        let result = getSection(citation, corpus);
+        // `id` picks one of the citation's matches (issue #121): records that share a citation.
+        let wrongId = false;
+        if (id !== undefined && result.kind !== "none") {
+          const all = result.kind === "match" ? [result.section] : result.candidates;
+          const picked = all.find((s) => s.id === id.trim());
+          if (picked) result = { kind: "match", section: picked, ...(result.subdivision ? { subdivision: result.subdivision } : {}) };
+          else {
+            wrongId = true;
+            result = { kind: "ambiguous", candidates: all, ...(result.subdivision ? { subdivision: result.subdivision } : {}) };
+          }
+        }
         if (result.kind === "none") {
           if (result.rulesCitation && corpus) {
             // "RCNY" names the Rules (issue #59): it is not looked for in another document.
@@ -627,7 +648,35 @@ export async function callTool(name: string, args: unknown) {
               [corpus],
             );
           }
-          const searched = corpus ? [corpus] : ALL_CORPORA;
+          // A chapter's label (issue #121): get_title lists a chapter, get_section does not.
+          const searched = corpus ? [corpus] : result.onlyIn ? [result.onlyIn] : ALL_CORPORA;
+          const chapterIn = searched.filter((c) => {
+            const t = findTitle(c, citation);
+            return t.how === "chapters" && t.records.length > 0;
+          });
+          if (chapterIn.length) {
+            const where = chapterIn.map((c) => `get_title with corpus '${c}' and title '${echo(citation)}'`).join(", or ");
+            const books = chapterIn.map((c) => `the ${SOURCES[c].title}`).join(" and ");
+            return answer(`"${echo(citation)}" is a chapter in ${books}, not a section. get_title lists its sections: ${where}.`, chapterIn);
+          }
+          if (result.onlyIn) {
+            // The citation names its book (issue #121): say only it was searched, and which other
+            // book has the section, when one does ("NYC Charter § 2-203" is in the Administrative Code).
+            const book = SOURCES[result.onlyIn].title;
+            const they = result.onlyIn === "rules" ? "only they were searched" : "only it was searched";
+            const elsewhere: string[] = [];
+            if (result.rest) {
+              for (const other of ["charter", "admin_code"] as Corpus[]) {
+                if (other === result.onlyIn) continue;
+                const there = getSection(result.rest, other);
+                if (there.kind === "match" && !there.subdivision) {
+                  const name = other === "charter" ? "NYC Charter" : "NYC Administrative Code";
+                  elsewhere.push(` The ${SOURCES[other].title} has ${echo(fullCitation(there.section))}: ask for '${name} ${echo(fullCitation(there.section))}'.`);
+                }
+              }
+            }
+            return answer(`Section not found: "${echo(citation)}". The citation names the ${book}, so ${they}.${elsewhere.join("")}`, [result.onlyIn]);
+          }
           return answer(`Section not found: "${echo(citation)}". ${searchedLine(searched)}`, searched);
         }
         if (result.kind === "ambiguous") {
@@ -638,7 +687,7 @@ export async function callTool(name: string, args: unknown) {
           const list = shown
             .map((s) => {
               const name = titleName(s);
-              return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}${name ? ` (${name})` : ""}`;
+              return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}${name ? ` (${name})` : ""}${idTag(s)}`;
             })
             .join("\n");
           // What to add to get one (issue #95): 'corpus' only when it was not given and the matches
@@ -646,12 +695,23 @@ export async function callTool(name: string, args: unknown) {
           const corpora = [...new Set(result.candidates.map((s) => s.corpus))];
           const ways: string[] = [];
           if (!corpus && corpora.length > 1) ways.push(`set 'corpus' (${orList(corpora)})`);
-          const example = result.candidates.find((s) => fullCitation(s) !== s.citation);
-          ways.push(example
-            ? `name its title in the citation, as each line below does: '${fullCitation(example)}'`
-            : "use a more specific citation, or words from its heading");
+          // Every match has the same full citation (issue #121): naming the title again gives this
+          // list again, so the only way to one is its id.
+          const keys = new Set(result.candidates.map((s) => `${s.corpus} ${fullCitation(s).toLowerCase()}`));
+          const lead = wrongId
+            ? `No section cited "${echo(citation)}" has id "${echo(id)}". The ones that do match are listed below${keys.size === 1 && result.candidates.length > 1 ? "; call again with 'id' set to the id on its line" : ""}.`
+            : keys.size === 1
+              ? `Multiple sections match "${echo(citation)}". They share that citation: to get one, call again with 'id' set to the id on its line.`
+              : (() => {
+                  const example = result.candidates.find((s) => fullCitation(s) !== s.citation);
+                  ways.push(example
+                    ? `name its title in the citation, as each line below does: '${fullCitation(example)}'`
+                    : "use a more specific citation, or words from its heading");
+                  if (result.candidates.some(sharesCitation)) ways.push("where lines share a citation, call again with 'id' set to the id on its line");
+                  return `Multiple sections match "${echo(citation)}". To get one, ${ways.join(", or ")}.`;
+                })();
           return answer(
-            `${result.subdivision ? `You asked for ${echo(result.subdivision)}, a part of a section. The index holds whole sections, so these are the whole sections it may be in.\n\n` : ""}Multiple sections match "${echo(citation)}". To get one, ${ways.join(", or ")}.${list ? `\n\n${list}` : ""}${note ? `\n\n${note}` : ""}`,
+            `${result.subdivision ? `You asked for ${echo(result.subdivision)}, a part of a section. The index holds whole sections, so these are the whole sections it may be in.\n\n` : ""}${lead}${list ? `\n\n${list}` : ""}${note ? `\n\n${note}` : ""}`,
             (shown.length ? shown : result.candidates).map((s) => s.corpus)
           );
         }
@@ -667,7 +727,8 @@ export async function callTool(name: string, args: unknown) {
         const from = offset ?? 0;
         const { part: piece, end } = textPart(section.text, from, max_chars ?? DEFAULT_MAX_CHARS);
         const line = partLine(section.text.length, from, end);
-        const text = `${part}[${section.corpus.toUpperCase()}] ${fullCitation(section)} (matched in corpus: ${section.corpus}${name ? `; in ${name}` : ""})\n${section.heading}\n\n${line ? `${line}\n\n` : ""}${piece}`;
+        const shownId = sharesCitation(section) ? `; id ${section.id}` : "";
+        const text = `${part}[${section.corpus.toUpperCase()}] ${fullCitation(section)} (matched in corpus: ${section.corpus}${name ? `; in ${name}` : ""}${shownId})\n${section.heading}\n\n${line ? `${line}\n\n` : ""}${piece}`;
         return answer(text, [section.corpus]);
       }
 
@@ -687,7 +748,17 @@ export async function callTool(name: string, args: unknown) {
 
       case "get_title": {
         const { corpus, title, limit, offset } = parseArgs("get_title", SHAPES.get_title, args);
-        let sections = getTitle(corpus, title);
+        const found = findTitle(corpus, title);
+        // A chapter name several titles have (issue #121): ask which, rather than list every
+        // record whose citation starts with it, from all over the document.
+        if (found.sharedBy) {
+          return answer(
+            `Several titles of the ${SOURCES[corpus].title} have a chapter named "${echo(title)}": ${found.sharedBy.join("; ")}. Ask for one of them, such as '${found.sharedBy[0]}'. For an appendix inside a chapter, search for words from its heading.`,
+            [corpus],
+          );
+        }
+        let sections = found.records;
+        let prefix = found.how === "prefix";
         // A bare number (issue #95): the Charter has chapters and no titles, so "11" is Chapter 11,
         // and the answer says so. Elsewhere it could be a title or a chapter: the answer asks.
         const bare = /^[A-Za-z]?\d[\dA-Za-z.-]*$/.test(title.trim()) ? title.trim() : null;
@@ -696,6 +767,7 @@ export async function callTool(name: string, args: unknown) {
         if (sections.length === 0 && bare) {
           if (corpus === "charter") {
             sections = getTitle(corpus, `Chapter ${bare}`);
+            prefix = false;
             if (sections.length) readAs = `Read "${echo(bare)}" as "Chapter ${echo(bare)}": the Charter has chapters, not titles.`;
             else bareHint = ` The Charter has no Chapter ${echo(bare)}; list_titles lists its chapters.`;
           } else {
@@ -714,10 +786,18 @@ export async function callTool(name: string, args: unknown) {
         }
         const { shown, note } = page(sections, offset ?? 0, limit ?? 200);
         const count = note ?? `${sections.length} records: each chapter's heading, then its sections in order.`;
-        const lines = withTitleLines(
-          corpus,
-          shown.map((s) => ({ line: `${s.citation} — ${s.heading}`, title: s.titleNumber ?? null, titleHeading: s.level === "Chapter" ? (s.titleHeading ?? null) : null })),
-        );
+        // Records matched by how their citation or heading starts are from anywhere in the document
+        // (issue #121): each is named with its full citation and its own title, not listed under the
+        // title of a chapter before it.
+        const lines = prefix
+          ? shown.map((s) => {
+              const name = titleName(s);
+              return `${fullCitation(s)} — ${s.heading}${name ? ` (${name})` : ""}${idTag(s)}`;
+            }).join("\n")
+          : withTitleLines(
+              corpus,
+              shown.map((s) => ({ line: `${s.citation} — ${s.heading}${idTag(s)}`, title: s.titleNumber ?? null, titleHeading: s.level === "Chapter" ? (s.titleHeading ?? null) : null })),
+            );
         const text = [readAs, count, lines].filter(Boolean).join("\n\n");
         return answer(text, [corpus]);
       }

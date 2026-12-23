@@ -468,7 +468,18 @@ export type GetSectionResult =
    * `rulesCitation`: the citation names "RCNY", and another document was asked for.
    * `bookCitation`: the citation names a book ("NYC Charter § 1133"), and another was asked for.
    */
-  | { kind: "none"; rulesCitation?: true; bookCitation?: Corpus };
+  | {
+      kind: "none";
+      rulesCitation?: true;
+      bookCitation?: Corpus;
+      /**
+       * No corpus was asked for, and the citation names a book (issue #121): "NYC Charter § 2-203",
+       * "15 RCNY § 99-01", "Building Code 999". Only that book was searched for it. `rest` is the
+       * citation after a Charter or Administrative Code name ("§ 2-203"), to look for elsewhere.
+       */
+      onlyIn?: Corpus;
+      rest?: string;
+    };
 
 // ---------------------------------------------------------------- titles (issue #59)
 //
@@ -583,6 +594,27 @@ function sharedTitled(corpus: Corpus): Map<string, number> {
     sharedCache.set(all, counts);
   }
   return counts;
+}
+
+// The full citations (their keys) that more than one record of a document has (issue #121):
+// "Title 15, Appendices, § 1" is eleven sections of the Water Board's rate schedule, since the
+// index does not record the Part each is in, and the Charter has two § 808. No citation fetches
+// one of them alone, so answers give each one's `id`, which get_section takes.
+const sharedFullCache = new WeakMap<Section[], Set<string>>();
+export function sharesCitation(s: Section): boolean {
+  const all = loadCorpus(s.corpus);
+  let shared = sharedFullCache.get(all);
+  if (!shared) {
+    const seen = new Set<string>();
+    shared = new Set();
+    for (const r of all) {
+      const k = citationKey(fullCitation(r));
+      if (seen.has(k)) shared.add(k);
+      seen.add(k);
+    }
+    sharedFullCache.set(all, shared);
+  }
+  return shared.has(citationKey(fullCitation(s)));
 }
 
 function titledCitation(s: Section): string {
@@ -714,6 +746,21 @@ export function getSection(
   citation: string,
   corpus?: Corpus
 ): GetSectionResult {
+  const found = getSectionAnywhere(citation, corpus);
+  if (found.kind !== "none" || corpus) return found;
+  // Which book a citation names, so a miss says only that one was searched (issue #121).
+  const q = citation.trim().replace(/[\s.,;:]+$/, "");
+  if (parseCodeName(q)) return { ...found, onlyIn: "admin_code" };
+  const book = parseBookName(q);
+  if (book) return { ...found, onlyIn: book.corpus, rest: book.rest };
+  if (parseTitledCitation(q)?.rules) return { ...found, onlyIn: "rules" };
+  return found;
+}
+
+function getSectionAnywhere(
+  citation: string,
+  corpus?: Corpus
+): GetSectionResult {
   const code = parseCodeName(citation);
   if (code) {
     if (corpus && corpus !== "admin_code") {
@@ -732,7 +779,7 @@ export function getSection(
   const trimmed = citation.trim();
   const stripped = trimmed.replace(/[\s.,;:]+$/, "");
   if (stripped && stripped !== trimmed) {
-    const again = getSection(stripped, corpus);
+    const again = getSectionAnywhere(stripped, corpus);
     if (again.kind !== "none") return again;
   }
   return found;
@@ -1168,8 +1215,18 @@ function labelKey(s: string): string {
 // Numbers match whole ("Chapter 1" is not "Chapter 10" or "Chapter 1-A"), in any case. Anything
 // else ("§ 259", "Preamble") falls back to records whose citation or heading starts with it.
 export function getTitle(corpus: Corpus, title: string): Section[] {
+  return findTitle(corpus, title).records;
+}
+
+/**
+ * getTitle, and how it found the records: `chapters` when the query is a title, a chapter or a
+ * chapter's label (what get_section points to get_title for, issue #121); `prefix` when it fell
+ * back to records whose citation or heading starts with it. `sharedBy`: the labels of the chapters
+ * with that name, when it is a chapter name with no title that several titles have ("Appendix A").
+ */
+export function findTitle(corpus: Corpus, title: string): { records: Section[]; how: "chapters" | "prefix"; sharedBy?: string[] } {
   const q = title.trim().replace(/\s+/g, " ");
-  if (!q) return [];
+  if (!q) return { records: [], how: "prefix" };
   const m = TITLE_QUERY.exec(q.replace(DASHES, "-"));
   if (m && (m[1] || m[2] || m[3])) {
     const [, t1, t2, c] = m;
@@ -1183,13 +1240,13 @@ export function getTitle(corpus: Corpus, title: string): Section[] {
         : (g.kind === "Title" && same(g.number, t!)) || sameTitle(g.title, t!),
     );
     const records = groups.flatMap((g) => g.records);
-    if (c || !hasTitles(corpus)) return records;
+    if (c || !hasTitles(corpus)) return { records, how: "chapters" };
     // A whole title (issue #59): every record the index places in it. Records in no chapter (the
     // Administrative Code's Title 31 has sections and no chapters) come first, in index order,
     // as a title's own sections come before its chapters.
     const listed = new Set(records.map((r) => r.id));
     const own = loadCorpus(corpus).filter((r) => !listed.has(r.id) && r.titleNumber && sameTitle(r.titleNumber, t!));
-    return [...own, ...records];
+    return { records: [...own, ...records], how: "chapters" };
   }
   // Any other label list_titles gives (issue #115): an Administrative Code chapter with its range,
   // "Chapter 1 (§ 3-101 to § 3-196)"; a Rules chapter with no number, "Title 24, New York City
@@ -1199,14 +1256,20 @@ export function getTitle(corpus: Corpus, title: string): Section[] {
   const key = labelKey(q);
   const all = chapterGroups(corpus).filter((g) => !TITLE_QUERY.test(g.label.replace(DASHES, "-")));
   let named = all.filter((g) => labelKey(g.label) === key);
+  let sharedBy: string[] | undefined;
+  // The same label with its title in front, "Title 11, Chapter 6 (§ 11-601 to § 11-690)" (bench loop 3).
+  if (named.length === 0) named = all.filter((g) => g.title !== null && labelKey(`Title ${g.title}, ${g.label}`) === key);
   if (named.length === 0) {
     named = all.filter((g) => !g.numbered && g.title !== null && g.label.startsWith(`Title ${g.title}, `) && labelKey(g.label.slice(`Title ${g.title}, `.length)) === key);
-    if (new Set(named.map((g) => g.title)).size > 1) named = [];
+    if (new Set(named.map((g) => g.title)).size > 1) {
+      sharedBy = named.map((g) => g.label);
+      named = [];
+    }
   }
-  if (named.length > 0) return named.flatMap((g) => g.records);
+  if (named.length > 0) return { records: named.flatMap((g) => g.records), how: "chapters" };
   const sections = loadCorpus(corpus);
   // Match at the start of the citation or heading, requiring a token
   // boundary after the query (so "Chapter 1" ≠ "Chapter 10").
   const re = new RegExp(`^${escapeRegExp(q)}(?![\\w.-])`, "i");
-  return sections.filter((s) => re.test(s.citation) || re.test(s.heading));
+  return { records: sections.filter((s) => re.test(s.citation) || re.test(s.heading)), how: "prefix", ...(sharedBy ? { sharedBy } : {}) };
 }

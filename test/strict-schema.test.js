@@ -50,7 +50,7 @@ describe("schemas generated from zod (issue #22)", () => {
     search: { props: ["query", "corpus", "limit"], required: ["query"], corpus: [...DOCS, "all"] },
     // max_chars and offset added on purpose for a long text in parts and a long list of matches
     // in pages (issue #95); both optional.
-    get_section: { props: ["citation", "corpus", "max_chars", "offset"], required: ["citation"], corpus: DOCS },
+    get_section: { props: ["citation", "corpus", "max_chars", "offset", "id"], required: ["citation"], corpus: DOCS },
     // limit and offset added on purpose for paging (issue #42); both optional.
     list_titles: { props: ["corpus", "limit", "offset"], required: ["corpus"], corpus: DOCS },
     get_title: { props: ["corpus", "title", "limit", "offset"], required: ["corpus", "title"], corpus: DOCS },
