@@ -93,6 +93,14 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
+## v0.8.4 — 2026-12-23
+
+- `get_title` finds every chapter by the name `list_titles` gives it, such as "Title 24,
+  New York City Health Code" or "Chapter 1 (§ 3-101 to § 3-196)", and gives all of that
+  chapter's records. Through 0.8.3 most of these names found nothing (issue #115). See
+  [WHATS-CHANGED.md](WHATS-CHANGED.md).
+- The law text is the same as v0.8.3.
+
 ## v0.8.3 — 2026-12-23
 
 - Automatic data release. Bundled law text refreshed: Rules eff. December 6, 2026 -> eff. December 10, 2026. No code changes beyond what was already merged to `main`.
