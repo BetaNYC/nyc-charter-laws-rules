@@ -7,6 +7,15 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## 2026-12-23: Some sections could not be fetched by their citation
+
+- **Tags:** MCP, Correction
+- **What changed:** Some records share one citation. The eleven sections cited "Title 15, Appendices, § 1" in the Water Board's rate schedule are one example; the Charter's two § 808 are another. In all, 204 records share 80 citations. get_section listed them and said to name the title, which gave the same list again, so some could not be fetched at all. Now each of those records is listed with its id, and get_section with the same citation and that id returns that record. search and get_title show the id too. A citation that names its book, such as "NYC Charter § 2-203", used to say all three books were searched when only the Charter was. Now it says only the Charter was searched, and that the Administrative Code has § 2-203. get_title for "Appendix A" in the Rules used to list records from many titles, some under the wrong title's name. Now it names the two titles with a chapter called "Appendix A" and asks which one. get_section given a chapter's label, such as "Chapter 1 (§ 3-101 to § 3-196)", now points to get_title instead of saying not found. The law text did not change.
+- **If you used the old numbers:** If get_section could not give you one of these sections, ask again and pass the id from the list. If a not-found answer named all three books for a citation that named one, only the book it named was searched.
+- **Who it affects:** Anyone who fetches sections of the Water Board's rate schedule or other records that share a citation, or who names a book in a citation.
+- **MCP version:** [nyc-charter-laws-rules 0.8.4](RELEASES.md#v084--2026-12-23)
+- **More detail:** [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/121)
+
 ## 2026-12-23: Asking for a chapter by its listed name found nothing
 
 - **Tags:** MCP, Correction
