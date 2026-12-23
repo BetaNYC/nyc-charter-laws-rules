@@ -522,7 +522,7 @@ describe("get_title finds every label list_titles gives (issue #115)", () => {
   });
 
   test("a name two titles share, without its title, is looked up as before; with its title, it is that title's", () => {
-    assert.deepEqual(shared["rules New York City Health Code"], ["0-0-0-40", "x0-0-0-40"], "as through 0.8.2: the records whose citation or heading starts with it");
+    assert.deepEqual(shared["rules New York City Health Code"], ["0-0-0-40", "x0-0-0-40"], "as through 0.8.3: the records whose citation or heading starts with it");
     assert.deepEqual(shared["rules Title 24, New York City Health Code"], ["0-0-0-40", "0-0-0-41"]);
     assert.deepEqual(shared["rules Title 48, New York City Health Code"], ["x0-0-0-40", "x0-0-0-41"]);
   });
