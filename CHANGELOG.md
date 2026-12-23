@@ -9,6 +9,23 @@ This file is machine-generated and covers corpus data only. Package release hist
 
 ---
 
+## 2026-12-23
+
+**Index built:** 2026-12-23T11:06:59.105Z  
+**Status:** ⬆️ **Updated**
+
+| Corpus | Current through | Sections | Changed |
+|---|---|---|---|
+| NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 | — |
+| NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 | — |
+| Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 | ✅ Yes |
+
+**What changed:**
+
+- **Rules of the City of New York:** Current through rules effective December 6, 2026. → Current through rules effective December 10, 2026.
+
+---
+
 ## 2026-12-15
 
 **Index built:** 2026-12-15T11:08:54.804Z  

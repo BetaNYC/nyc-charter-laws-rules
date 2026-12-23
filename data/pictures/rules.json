@@ -2,7 +2,7 @@
   "about": "The pictures American Legal Publishing's XML uses in this book, for the Law Reader's picture description page (/describe-pictures/). The image files are the publisher's, from its zip, unchanged except that BMP files are stored as PNG. Written by npm run alt:images; do not edit by hand.",
   "book": "rules",
   "format": 1,
-  "tags": 200,
+  "tags": 204,
   "images": [
     {
       "sha256": "eec895bbb68b5601c3c714b1b51cc12fe97a91eddc0f932919b4aae8936aeacc",
@@ -2065,55 +2065,85 @@
       ]
     },
     {
-      "sha256": "5d3997a94a41d7414937c947c770b2a5acd3bc764e074ff6791aec341edc7c80",
+      "sha256": "1fd48a34d681b381359f86a1989741cbe32291ef92e285ad60bd4eb88a76a9c4",
       "image_ids": [
-        "0-0-0-16936"
+        "0-0-0-20223"
       ],
-      "file": "IMAGES/0-0-0-16936.jpg",
+      "file": "IMAGES/0-0-0-20223.jpg",
       "format": "jpeg",
-      "width": 27,
-      "height": 27,
-      "bytes": 2001,
+      "width": 29,
+      "height": 34,
+      "bytes": 1242,
       "shown": {
-        "file": "5d3997a94a41d7414937c947c770b2a5acd3bc764e074ff6791aec341edc7c80.jpg",
-        "sha256": "5d3997a94a41d7414937c947c770b2a5acd3bc764e074ff6791aec341edc7c80",
-        "bytes": 2001
+        "file": "1fd48a34d681b381359f86a1989741cbe32291ef92e285ad60bd4eb88a76a9c4.jpg",
+        "sha256": "1fd48a34d681b381359f86a1989741cbe32291ef92e285ad60bd4eb88a76a9c4",
+        "bytes": 1242
       },
       "uses": [
         {
-          "picture_id": "0-0-0-16936-img",
-          "image_id": "0-0-0-16936",
-          "name": "Trident",
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
           "xml_file": "0-0-0-5993.xml",
-          "record_id": "0-0-0-6069",
+          "record_id": "0-0-0-157467",
           "section_id": "0-0-0-5994",
           "section_level": "Section",
           "citation": "§ 5000-01",
           "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
           "inline": true,
-          "paragraph": "Linear Thermal Bridge Type Total Length Detail Location [this picture]-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated [picture] -value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide [picture] -value with supporting documentation and/or calculations, if differing from default value above.",
-          "before": "…the de-rated value. Individual point thermal bridges, such as structural beam penetration through insulation, larger than 12 in 2 in commercial buildings and larger than 8 in 2 in residential buildings must be identified on the construction documents. Linear thermal bridges specifically identified in the ECC, such as shelf angles, slab edges, balconies, parapets, window interfaces, must be identified both on elevation plans and in a tabular format as shown in figure 3. Each linear thermal bridge type must have a relevant detail showing the cross-section through the thermal bridge.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nLinear Thermal Bridge Type Total Length Detail Location",
-          "after": "-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated [picture] -value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide [picture] -value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical schedule and the energy…"
+          "paragraph": "b. Provide corresponding psi ([this picture]) or chi (X) factors using one of the following:",
+          "before": "…floor to wall intersection.\nc. Intermediate floor balcony or overhang to opaque wall intersection.\nd. Intermediate floor balcony in contact with vertical fenestration.\ne. Cladding support.\nf. Wall to vertical fenestration intersection.\n(B) Documenting thermal bridge compliance. Thermal bridge compliance must be documented as follows:\n1. Component performance or trade-off compliance path. Where the building thermal envelope complies using the component performance or trade-off compliance path under Section C402.1.4 of the NYCECC or Section 5.6 of 2025 NYC ASHRAE 90.1, the applicant must:\na. Identify all thermal bridges as mitigated or unmitigated; and\nb. Provide corresponding psi (",
+          "after": ") or chi (X) factors using one of the following:\ni. Default values from Table C402.1.4 (NYCECC);\nii. Default values from Table A10.1 (2025 NYC ASHRAE 90.1);\niii. Values determined in accordance with Section A10.1 of 2025 NYC ASHRAE 90.1; or\niv. Values determined through approved thermal analysis, testing, or other approved methods (NYCECC).\nc. Any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\n2. Prescriptive compliance path.\na. NYCECC Prescriptive Path. For commercial buildings complying with the prescriptive provisions of Sections C402.1.2 or C402.1.3 of the…"
         },
         {
-          "picture_id": "0-0-0-16936-img",
-          "image_id": "0-0-0-16936",
-          "name": "Trident",
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
           "xml_file": "0-0-0-5993.xml",
-          "record_id": "0-0-0-6069",
+          "record_id": "0-0-0-157462",
           "section_id": "0-0-0-5994",
           "section_level": "Section",
           "citation": "§ 5000-01",
           "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
           "inline": true,
-          "paragraph": "Linear Thermal Bridge Type Total Length Detail Location [picture]-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated [this picture] -value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide [picture] -value with supporting documentation and/or calculations, if differing from default value above.",
-          "before": "…documents. Linear thermal bridges specifically identified in the ECC, such as shelf angles, slab edges, balconies, parapets, window interfaces, must be identified both on elevation plans and in a tabular format as shown in figure 3. Each linear thermal bridge type must have a relevant detail showing the cross-section through the thermal bridge.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nLinear Thermal Bridge Type Total Length Detail Location [picture]-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated",
-          "after": "-value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide [picture] -value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical schedule and the energy analysis. For commercial buildings, the total installed space cooling capacity, the total installed space heating capacity, and the total installed service hot water capacity must be listed on the drawings. For all new construction, the…"
+          "paragraph": "c. Any thermal bridge with a psi ([this picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.",
+          "before": "…path. Where the building thermal envelope complies using the component performance or trade-off compliance path under Section C402.1.4 of the NYCECC or Section 5.6 of 2025 NYC ASHRAE 90.1, the applicant must:\na. Identify all thermal bridges as mitigated or unmitigated; and\nb. Provide corresponding psi ([picture]) or chi (X) factors using one of the following:\ni. Default values from Table C402.1.4 (NYCECC);\nii. Default values from Table A10.1 (2025 NYC ASHRAE 90.1);\niii. Values determined in accordance with Section A10.1 of 2025 NYC ASHRAE 90.1; or\niv. Values determined through approved thermal analysis, testing, or other approved methods (NYCECC).\nc. Any thermal bridge with a psi (",
+          "after": ") or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\n2. Prescriptive compliance path.\na. NYCECC Prescriptive Path. For commercial buildings complying with the prescriptive provisions of Sections C402.1.2 or C402.1.3 of the ECC, thermal bridges must be mitigated in accordance with Section C402.7.\nb. 2025 NYC ASHRAE 90.1 Prescriptive Path. For commercial buildings complying with the prescriptive provisions of 2025 NYC ASHRAE 90.1, thermal bridges must:\ni. Be mitigated in accordance with Sections 5.5.5.1 through 5.5.5.5; or\nii. Where psi ([picture]) and chi (X) factors are calculated in accordance with…"
         },
         {
-          "picture_id": "0-0-0-16936-img",
-          "image_id": "0-0-0-16936",
-          "name": "Trident",
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
+          "xml_file": "0-0-0-5993.xml",
+          "record_id": "0-0-0-157457",
+          "section_id": "0-0-0-5994",
+          "section_level": "Section",
+          "citation": "§ 5000-01",
+          "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
+          "inline": true,
+          "paragraph": "ii. Where psi ([this picture]) and chi (X) factors are calculated in accordance with Section A10, not exceed the maximum mitigated values in Table A10.1.",
+          "before": "…methods (NYCECC).\nc. Any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\n2. Prescriptive compliance path.\na. NYCECC Prescriptive Path. For commercial buildings complying with the prescriptive provisions of Sections C402.1.2 or C402.1.3 of the ECC, thermal bridges must be mitigated in accordance with Section C402.7.\nb. 2025 NYC ASHRAE 90.1 Prescriptive Path. For commercial buildings complying with the prescriptive provisions of 2025 NYC ASHRAE 90.1, thermal bridges must:\ni. Be mitigated in accordance with Sections 5.5.5.1 through 5.5.5.5; or\nii. Where psi (",
+          "after": ") and chi (X) factors are calculated in accordance with Section A10, not exceed the maximum mitigated values in Table A10.1.\nc. For purposes of this subdivision, any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nThermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title.…"
+        },
+        {
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
+          "xml_file": "0-0-0-5993.xml",
+          "record_id": "0-0-0-157456",
+          "section_id": "0-0-0-5994",
+          "section_level": "Section",
+          "citation": "§ 5000-01",
+          "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
+          "inline": true,
+          "paragraph": "c. For purposes of this subdivision, any thermal bridge with a psi ([this picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.",
+          "before": "…2. Prescriptive compliance path.\na. NYCECC Prescriptive Path. For commercial buildings complying with the prescriptive provisions of Sections C402.1.2 or C402.1.3 of the ECC, thermal bridges must be mitigated in accordance with Section C402.7.\nb. 2025 NYC ASHRAE 90.1 Prescriptive Path. For commercial buildings complying with the prescriptive provisions of 2025 NYC ASHRAE 90.1, thermal bridges must:\ni. Be mitigated in accordance with Sections 5.5.5.1 through 5.5.5.5; or\nii. Where psi ([picture]) and chi (X) factors are calculated in accordance with Section A10, not exceed the maximum mitigated values in Table A10.1.\nc. For purposes of this subdivision, any thermal bridge with a psi (",
+          "after": ") or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nThermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [picture]-value with supporting documentation and/or calculations, if differing…"
+        },
+        {
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
           "xml_file": "0-0-0-5993.xml",
           "record_id": "0-0-0-6069",
           "section_id": "0-0-0-5994",
@@ -2121,9 +2151,39 @@
           "citation": "§ 5000-01",
           "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
           "inline": true,
-          "paragraph": "Linear Thermal Bridge Type Total Length Detail Location [picture]-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated [picture] -value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide [this picture] -value with supporting documentation and/or calculations, if differing from default value above.",
-          "before": "…edges, balconies, parapets, window interfaces, must be identified both on elevation plans and in a tabular format as shown in figure 3. Each linear thermal bridge type must have a relevant detail showing the cross-section through the thermal bridge.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nLinear Thermal Bridge Type Total Length Detail Location [picture]-value List all applicable thermal bridges that are identified in Table C402.6, R402.6 or 90.1 Table 5.4.4. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. List unmitigated [picture] -value directly from Table C402.6, R402.6 or 90.1 Table 5.4.4. Alternatively, provide",
-          "after": "-value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical schedule and the energy analysis. For commercial buildings, the total installed space cooling capacity, the total installed space heating capacity, and the total installed service hot water capacity must be listed on the drawings. For all new construction, the ventilation system design must be included in the construction documents in accordance with the…"
+          "paragraph": "Thermal Bridge Type Total Length / Number Detail Location Mitigated [this picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [picture]-value with supporting documentation and/or calculations, if differing from default value above.",
+          "before": "…Prescriptive Path. For commercial buildings complying with the prescriptive provisions of 2025 NYC ASHRAE 90.1, thermal bridges must:\ni. Be mitigated in accordance with Sections 5.5.5.1 through 5.5.5.5; or\nii. Where psi ([picture]) and chi (X) factors are calculated in accordance with Section A10, not exceed the maximum mitigated values in Table A10.1.\nc. For purposes of this subdivision, any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nThermal Bridge Type Total Length / Number Detail Location Mitigated",
+          "after": "-value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [picture]-value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical…"
+        },
+        {
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
+          "xml_file": "0-0-0-5993.xml",
+          "record_id": "0-0-0-6069",
+          "section_id": "0-0-0-5994",
+          "section_level": "Section",
+          "citation": "§ 5000-01",
+          "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
+          "inline": true,
+          "paragraph": "Thermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [this picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [picture]-value with supporting documentation and/or calculations, if differing from default value above.",
+          "before": "…calculated in accordance with Section A10, not exceed the maximum mitigated values in Table A10.1.\nc. For purposes of this subdivision, any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nThermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated",
+          "after": "-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [picture]-value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical schedule and the energy analysis. For commercial buildings, the total installed space cooling capacity, the total installed space heating capacity, and the total installed service hot water capacity must be listed on the drawings.\nFor all new construction, or any…"
+        },
+        {
+          "picture_id": "0-0-0-20223-img",
+          "image_id": "0-0-0-20223",
+          "name": "PSI-Greek.jpg",
+          "xml_file": "0-0-0-5993.xml",
+          "record_id": "0-0-0-6069",
+          "section_id": "0-0-0-5994",
+          "section_level": "Section",
+          "citation": "§ 5000-01",
+          "heading": "§ 5000-01 Construction Document Approval Requirements for Compliance with the New York City Energy Conservation Code.",
+          "inline": true,
+          "paragraph": "Thermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide [this picture]-value with supporting documentation and/or calculations, if differing from default value above.",
+          "before": "…c. For purposes of this subdivision, any thermal bridge with a psi ([picture]) or chi (X) factor not exceeding the applicable mitigated value in Table C402.1.4 or Table A10.1, as applicable, shall be deemed mitigated.\nFigure 3: Sample Linear Thermal Bridge Documentation.\nThermal Bridge Type Total Length / Number Detail Location Mitigated [picture] -value / X-value List all applicable thermal bridges that are identified in Table C402.7, R406.7 or 90.1 Section 5.5.5. List aggregate length of each type of thermal bridge. List the drawing page number and/or section title. Yes/No List unmitigated [picture]-value directly from Table C402.1.4, R402.6 or 90.1 Table A10.1. Alternatively, provide",
+          "after": "-value with supporting documentation and/or calculations, if differing from default value above.\n(2) Mechanical/service water heating. Mechanical system design criteria, and mechanical and service water heating system and equipment types, sizes and efficiencies shall be provided with coordinated naming convention between the mechanical schedule and the energy analysis. For commercial buildings, the total installed space cooling capacity, the total installed space heating capacity, and the total installed service hot water capacity must be listed on the drawings.\nFor all new construction, or any change of use within an existing space, a ventilation system design must be included in the…"
         }
       ]
     },
@@ -5176,6 +5236,39 @@
       ]
     },
     {
+      "sha256": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768",
+      "image_ids": [
+        "0-0-0-20103"
+      ],
+      "file": "IMAGES/0-0-0-20103.png",
+      "format": "png",
+      "width": 205,
+      "height": 126,
+      "bytes": 17380,
+      "shown": {
+        "file": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768.png",
+        "sha256": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768",
+        "bytes": 17380
+      },
+      "uses": [
+        {
+          "picture_id": "0-0-0-20103-img",
+          "image_id": "0-0-0-20103",
+          "name": "42AppB_NYC.jpg",
+          "xml_file": "0-0-0-153313.xml",
+          "record_id": "0-0-0-158101",
+          "section_id": "0-0-0-158088",
+          "section_level": "Subchapter",
+          "citation": "Title 15, Appendices, Appendix B",
+          "heading": "Appendix B: Regulation Number 1 – Reimbursable Metering Program",
+          "inline": false,
+          "paragraph": "[this picture]",
+          "before": "…held on May, 27, 28 and 29, and June 2 and 3, 2025, was approved by the Water Board on June 6, 2025. The amounts specified in the reimbursement schedule have generally been increased and are retroactive to July 1, 2024.\nSection 1.\nThe Reimbursable Metering Program shall be governed by the procedures set forth in the NYC Department of Environmental Protection’s Reimbursable Metering Program Information Booklet. A copy of the Information Booklet is annexed hereto as Appendix A and made a part hereof.\nAppendix A\nReimbursable Metering Program\nPrivate Installation / Replacement of Water Meters with Reimbursement\nNew York City Environmental Protection Bureau of Customer Services\nJuly 1, 2025",
+          "after": "REIMBURSABLE METERING PROGRAM OVERVIEW\nAll NYC properties with water service lines must also have a water meter attached that is properly functioning. Water meters measure how much water is used at your property and they are owned and maintained by the NYC Department of Environmental Protection (DEP).\nWater Meter Installations / Replacements\nTo have DEP install a new water meter or replace or repair a water meter at your property, call (718) 595- 7000.\nSome property owners choose to use their own NYC licensed master plumbers to install or replace their water meters. Although rare, some property owners may be directed to hire a NYC licensed master plumber if DEP cannot perform necessary…"
+        }
+      ]
+    },
+    {
       "sha256": "8d26cd0a7acb8d7774eb8d8cc6a6b1176e6e1be51c183737b8343a4d5ea121cf",
       "image_ids": [
         "0-0-0-176"
@@ -6360,39 +6453,6 @@
           "paragraph": "[this picture]",
           "before": "Appendix B: Emergency Response Plan\nPlease use the following symbols, if applicable, on all general site facility floor and area maps. If it becomes necessary to use any other symbols on any of the maps you submit, be certain to include a legend (with a definition of the meaning of the symbol) on the appropriate map, or on your site map's cover page. Please include the product name, quantity and appropriate hazard class identification diamond for each storage tank.\n[picture]",
           "after": ""
-        }
-      ]
-    },
-    {
-      "sha256": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768",
-      "image_ids": [
-        "0-0-0-20103"
-      ],
-      "file": "IMAGES/0-0-0-20103.png",
-      "format": "png",
-      "width": 205,
-      "height": 126,
-      "bytes": 17380,
-      "shown": {
-        "file": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768.png",
-        "sha256": "a6fecf419e1681ef1135c386225112ad518015484d8251fd4dc3cd25226c2768",
-        "bytes": 17380
-      },
-      "uses": [
-        {
-          "picture_id": "0-0-0-20103-img",
-          "image_id": "0-0-0-20103",
-          "name": "42AppB_NYC.jpg",
-          "xml_file": "0-0-0-30245.xml",
-          "record_id": "0-0-0-151374",
-          "section_id": "0-0-0-30617",
-          "section_level": "Subchapter",
-          "citation": "Title 15, Chapter 42, Appendix B",
-          "heading": "Appendix B: Regulation No. 1 – Reimbursable Metering Program",
-          "inline": false,
-          "paragraph": "[this picture]",
-          "before": "…held on May, 27, 28 and 29, and June 2 and 3, 2025, was approved by the Water Board on June 6, 2025. The amounts specified in the reimbursement schedule have generally been increased and are retroactive to July 1, 2024.\nSection 1.\nThe Reimbursable Metering Program shall be governed by the procedures set forth in the NYC Department of Environmental Protection’s Reimbursable Metering Program Information Booklet. A copy of the Information Booklet is annexed hereto as Appendix A and made a part hereof.\nAppendix A\nReimbursable Metering Program\nPrivate Installation / Replacement of Water Meters with Reimbursement\nNew York City Environmental Protection Bureau of Customer Services\nJuly 1, 2025",
-          "after": "REIMBURSABLE METERING PROGRAM OVERVIEW\nAll NYC properties with water service lines must also have a water meter attached that is properly functioning. Water meters measure how much water is used at your property and they are owned and maintained by the NYC Department of Environmental Protection (DEP).\nWater Meter Installations / Replacements\nTo have DEP install a new water meter or replace or repair a water meter at your property, call (718) 595- 7000.\nSome property owners choose to use their own NYC licensed master plumbers to install or replace their water meters. Although rare, some property owners may be directed to hire a NYC licensed master plumber if DEP cannot perform necessary…"
         }
       ]
     },
