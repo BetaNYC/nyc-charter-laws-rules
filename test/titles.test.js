@@ -208,10 +208,11 @@ describe("citations that name a title", () => {
 // The server's tools over an index built from the fixtures, in a child process because the
 // index directory is fixed at startup. `titled: false` strips the title fields, as an index built
 // before 0.7.0 (the committed one, until the next refresh) has none.
-function runServer(body, { titled = true } = {}) {
+function runServer(body, { titled = true, edit = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "titles-index-"));
   try {
     const books = { charter: charterFix.json, admin_code: titled ? admin.json : strip(admin.sections), rules: titled ? rules.json : strip(rules.sections) };
+    for (const [corpus, f] of Object.entries(edit)) books[corpus] = JSON.stringify(f(JSON.parse(books[corpus])), null, 2);
     for (const [corpus, json] of Object.entries(books)) writeFileSync(join(dir, `${corpus}.json`), json);
     const v = (json) => ({ currentThrough: "test", indexedAt: "2026-11-24T00:00:00Z", sectionCount: JSON.parse(json).length });
     writeFileSync(join(dir, "versions.json"), JSON.stringify(Object.fromEntries(Object.entries(books).map(([k, j]) => [k, v(j)]))));
@@ -465,4 +466,65 @@ describe("an index built before 0.7.0 (no titles)", () => {
     assert.match(out["tool no title"], /^No sections found for "Title 15" in rules\. This copy of the index does not record Rules titles \(it was built before 0\.7\.0\); ask for a chapter, which list_titles lists\./);
     assert.equal(out["tool list"], "Showing 1 to 2 of 10. Call again with offset 2 for the next ones.\n\nChapter 1 — Chapter 1: Scope\nChapter 1 — Chapter 1: General");
   });
+});
+
+// Issue #115: every label list_titles gives works in get_title, and gives all of that chapter's
+// records: an Administrative Code chapter with its range, and a Rules chapter with no number (the
+// Health Code, the Rent Guidelines Board's orders, the appendices). A label two chapters share
+// gives both. A chapter's name without its title is that chapter only when one title has it.
+describe("get_title finds every label list_titles gives (issue #115)", () => {
+  const every = `
+    out["every label"] = {};
+    for (const corpus of ["charter", "admin_code", "rules"]) {
+      const want = {};
+      for (const g of c.chapterGroups(corpus)) (want[g.label] ??= []).push(...ids(g.records));
+      for (const [label, list] of Object.entries(want)) out["every label"][corpus + " | " + label] = [list.join(","), ids(c.getTitle(corpus, label)).join(",")];
+    }`;
+  const out = runServer(`${every}
+    for (const q of ["Title 24, New York City Health Code", "  title 24,   NEW YORK CITY HEALTH CODE. ", "Title 24, New York City Health Code;",
+                     "New York City Health Code", "new york city health code.", "Apartment & Loft Order #49 (2017)", "Title 30, Apartment & Loft Order #50 (2018)",
+                     "Title 15, New York City Health Code", "Title 24, Health Code"]) out["rules " + q] = ids(c.getTitle("rules", q));
+    for (const q of ["Chapter 1 (§ 16-101 to § 16-110)", "chapter 1 (§ 16–101 to § 16–110).", "Chapter 1 (§ 16-501)", "Chapter 1"]) out["admin " + q] = ids(c.getTitle("admin_code", q));
+    out["tool hc"] = await body("get_title", { corpus: "rules", title: "Title 24, New York City Health Code", limit: 1 });
+  `);
+  // Two titles with a chapter of the same name: the Health Code's chapter copied into Title 48.
+  const twice = (sections) => [...sections, ...sections.filter((s) => s.id === "0-0-0-40" || s.id === "0-0-0-41").map((s) => ({ ...s, id: "x" + s.id, titleNumber: "48", ...(s.titleHeading ? { titleHeading: "Title 48: Test" } : {}) }))];
+  const shared = runServer(`${every}
+    for (const q of ["New York City Health Code", "Title 24, New York City Health Code", "Title 48, New York City Health Code"]) out["rules " + q] = ids(c.getTitle("rules", q));
+  `, { edit: { rules: twice } });
+  const untitled = runServer(every, { titled: false });
+
+  test("every label in all three documents gives exactly that chapter's records", () => {
+    for (const o of [out, shared, untitled]) {
+      const labels = Object.entries(o["every label"]);
+      assert.ok(labels.length > 5, `${labels.length} labels`);
+      for (const [k, [want, got]] of labels) assert.equal(got, want, k);
+    }
+  });
+
+  test("a chapter with no number, by its label, in any case and spacing, with a period or semicolon after", () => {
+    for (const q of ["Title 24, New York City Health Code", "  title 24,   NEW YORK CITY HEALTH CODE. ", "Title 24, New York City Health Code;"]) {
+      assert.deepEqual(out["rules " + q], ["0-0-0-40", "0-0-0-41"], q);
+    }
+    assert.deepEqual(out["rules Title 30, Apartment & Loft Order #50 (2018)"], ["0-0-0-70", "0-0-0-71"]);
+    assert.deepEqual(out["admin Chapter 1 (§ 16-101 to § 16-110)"], ["0-0-0-11", "0-0-0-12", "0-0-0-14"]);
+    assert.deepEqual(out["admin chapter 1 (§ 16–101 to § 16–110)."], ["0-0-0-11", "0-0-0-12", "0-0-0-14"], "any dash");
+    assert.deepEqual(out["admin Chapter 1 (§ 16-501)"], ["0-0-0-21", "0-0-0-22"]);
+    assert.match(out["tool hc"], /^Showing 1 to 1 of 2\. Call again with offset 1 for the next ones\.\n\nTitle 24: Department of Health and Mental Hygiene\nTitle 24, New York City Health Code — New York City Health Code$/);
+  });
+
+  test("its name alone, when one title has it; the wrong title finds nothing", () => {
+    assert.deepEqual(out["rules New York City Health Code"], ["0-0-0-40", "0-0-0-41"]);
+    assert.deepEqual(out["rules new york city health code."], ["0-0-0-40", "0-0-0-41"]);
+    assert.deepEqual(out["rules Apartment & Loft Order #49 (2017)"], ["0-0-0-60", "0-0-0-61"]);
+    assert.deepEqual(out["rules Title 15, New York City Health Code"], []);
+    assert.deepEqual(out["rules Title 24, Health Code"], [], "a label matches whole");
+  });
+
+  test("a name two titles share, without its title, is looked up as before; with its title, it is that title's", () => {
+    assert.deepEqual(shared["rules New York City Health Code"], ["0-0-0-40", "x0-0-0-40"], "as through 0.8.2: the records whose citation or heading starts with it");
+    assert.deepEqual(shared["rules Title 24, New York City Health Code"], ["0-0-0-40", "0-0-0-41"]);
+    assert.deepEqual(shared["rules Title 48, New York City Health Code"], ["x0-0-0-40", "x0-0-0-41"]);
+  });
+
 });
