@@ -1257,6 +1257,8 @@ export function findTitle(corpus: Corpus, title: string): { records: Section[]; 
   const all = chapterGroups(corpus).filter((g) => !TITLE_QUERY.test(g.label.replace(DASHES, "-")));
   let named = all.filter((g) => labelKey(g.label) === key);
   let sharedBy: string[] | undefined;
+  // The same label with its title in front, "Title 11, Chapter 6 (§ 11-601 to § 11-690)" (bench loop 3).
+  if (named.length === 0) named = all.filter((g) => g.title !== null && labelKey(`Title ${g.title}, ${g.label}`) === key);
   if (named.length === 0) {
     named = all.filter((g) => !g.numbered && g.title !== null && g.label.startsWith(`Title ${g.title}, `) && labelKey(g.label.slice(`Title ${g.title}, `.length)) === key);
     if (new Set(named.map((g) => g.title)).size > 1) {

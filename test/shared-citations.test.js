@@ -206,3 +206,13 @@ describe("on the committed index", () => {
     assert.equal(headings.size, ids.length);
   });
 });
+
+describe("get_title takes an Administrative Code chapter's label with its title in front", () => {
+  test("'Title 11, Chapter 6 (§ 11-601 to § 11-690)' is the same chapter as without the title", { skip }, async () => {
+    const get = async (title) => (await callTool("get_title", { corpus: "admin_code", title, limit: 3 })).content[0].text;
+    const plain = await get("Chapter 6 (§ 11-601 to § 11-690)");
+    assert.doesNotMatch(plain, /No sections found/);
+    assert.equal((await get("Title 11, Chapter 6 (§ 11-601 to § 11-690)")).split("\n\n")[0], plain.split("\n\n")[0]);
+    assert.match(await get("Title 12, Chapter 6 (§ 11-601 to § 11-690)"), /No sections found/);
+  });
+});
