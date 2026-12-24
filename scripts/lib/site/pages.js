@@ -141,7 +141,7 @@ export function lawRecord(record, site) {
  * (issue #76) is an h2. A chapter, part or title page's copy of a section sits under that
  * section's h2, so its subheadings are h3 (sectionCopy).
  */
-export function lawText(record, book, { weightFor = null, webNotes = webNotesFor([record]) } = {}) {
+export function lawText(record, book, { weightFor = null, webNotes = webNotesFor([record], book) } = {}) {
   const blocks = bodyBlocks(renderSection(record, record.structure));
   if (!blocks.length) return "";
   const html = bodyHtml(blocks, {
@@ -383,7 +383,7 @@ ${c.sections.map((x) => `<li><a href="${escapeHtml(x.path)}">${escapeHtml(`${x.c
     : `<p>No sections in this chapter.</p>`;
   const shared = (x) => (c.sections.filter((y) => y.citation === x.citation).length > 1 ? x.title : "");
   // Web links whose words go to two addresses on this page (webNotesFor) tell them apart.
-  const webNotes = webNotesFor([c, ...c.sections]);
+  const webNotes = webNotesFor([c, ...c.sections], book);
   const text = c.sections.length
     ? `<div class="chapter-text" data-pagefind-ignore="all">
 ${c.sections

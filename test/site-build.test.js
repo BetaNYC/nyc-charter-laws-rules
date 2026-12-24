@@ -17,7 +17,7 @@ import { join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { buildFixtureSite, buildFixtureData, writeFixtureData, buildRulesFixtureSite, ROOT, FIXED_NOW } from "./site/fixture-site.mjs";
 import { buildSite, currentThroughLine, BUILD_MARKER } from "../scripts/lib/site/build.js";
-import { loadBook, chapterOrderKey, sectionSlug, chapterSlug, shortHeading, linkHref, linkTarget, webNote, webNoteCandidates, webNotesFor } from "../scripts/lib/site/model.js";
+import { loadBook, chapterOrderKey, sectionSlug, chapterSlug, shortHeading, linkHref, linkTarget, webNote, webNoteCandidates, webNotesFor, withWebNote } from "../scripts/lib/site/model.js";
 import { readFooter, disclaimerParagraphs, plainParagraph } from "../scripts/lib/site/disclaimer.js";
 import { newYorkDay, newYorkLongDate, newYorkIso } from "../scripts/lib/site/clock.js";
 import { readBlocks, bodyHtml, isHistoryLine, isTable, copyId } from "../scripts/lib/site/render-html.js";
@@ -309,6 +309,43 @@ test("webNotesFor keeps every name on the page unique, not just within one set o
   // And when even that is taken, a further number tells them apart.
   const n3 = webNotesFor([rec(["Law", "https://a.org/x"], ["Law", "https://a.org/x?y"], ["Law, link 1 of 2", "https://z.org/"])]);
   assert.deepEqual([...n3.values()], ["web link 1 of 2, 2", "web link 2 of 2, 2"]);
+});
+
+// QA of #113 (2026-12-23): a link into the site is named "<words>, <its target>" ("eight, NYC
+// Charter § 8"). A web link whose own words are that name, or just the same words, must not share
+// it, even as the only address for its words.
+test("webNotesFor tells a web link apart from a link into the site with the same name", () => {
+  const [s, t] = site.book.sections;
+  const rec = (...ls) => {
+    let text = "";
+    const links = ls.map(([words, to]) => {
+      const start = text.length;
+      text += words + " ";
+      return { start, end: start + words.length, to };
+    });
+    return { ...s, text, structure: { ...s.structure, links } };
+  };
+  const into = { corpus: "charter", id: t.id };
+  const full = `eight, ${t.fullCitation}`;
+  // Labeled: the web link's words are the internal link's full name.
+  const r1 = rec(["eight", into], [full, { kind: "web", url: "https://example.org/" }]);
+  const n1 = webNotesFor([r1], site.book);
+  assert.deepEqual([...n1.values()], ["example.org"]);
+  // Unlabeled: the same words, and the internal link's words alone.
+  const r2 = rec(["eight", into], ["eight", { kind: "web", url: "https://example.org/" }]);
+  assert.deepEqual([...webNotesFor([r2], site.book).values()], ["example.org"]);
+  // Every name on the rendered page is then its own.
+  for (const r of [r1, r2]) {
+    const notes = webNotesFor([r], site.book);
+    const html = bodyHtml([{ type: "text", text: r.text, links: r.structure.links }], {
+      fullCitation: s.fullCitation,
+      linkFor: (to, words) => withWebNote(linkTarget(to, site.book, r), to, words, notes),
+    });
+    const names = [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => (/aria-label="([^"]*)"/.exec(m[1])?.[1] ?? m[2]).toLowerCase());
+    assert.equal(new Set(names).size, names.length, html);
+  }
+  // Without a link into the site of that name, a single address keeps its words.
+  assert.equal(webNotesFor([rec([full, { kind: "web", url: "https://example.org/" }])], site.book).size, 0);
 });
 
 test("webNotesFor never puts a long query string in a name (Outlook Safe Links, 66 RCNY Chapter 18)", () => {
