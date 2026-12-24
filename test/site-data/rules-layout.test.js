@@ -155,13 +155,12 @@ test("every page: one h1, no skipped heading levels in the text, a unique title,
 // The repo's rule (test/site/a11y-tree.mjs), on every Rules page in memory, as admin-layout.test.js
 // does for the Administrative Code: one link name never goes to two places, and no two buttons
 // share a name. The browser test (test/site/rules.test.mjs) checks a sample in the accessibility tree.
-test("every Rules page: one link name never goes to two places; no two buttons share a name", { skip }, (t) => {
+test("every Rules page: one link name never goes to two places; no two buttons share a name", { skip }, () => {
   const others = ["charter", "admin_code"].map(loadReal).filter(Boolean).map((x) => x.book);
   const linked = { ...book, others: new Map(others.map((b) => [b.corpus, b])) };
   const { perBook } = siteFacts([{ corpus: "rules", book: book.book, version: book.version }], DATA_SOURCES);
   const text = (s) => unescapeHtml(s.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim().toLowerCase();
   const problems = [];
-  const publisher = [];
   for (const make of rulesPageMakers(linked, perBook.get("rules"))) {
     const p = make();
     const byName = new Map();
@@ -180,12 +179,9 @@ test("every Rules page: one link name never goes to two places; no two buttons s
       // note that cites a section of the chapter, as Title 16, Chapter 20's does).
       const pages = new Set(list.map((h) => (h.startsWith("#s-") ? h.slice(3).split("(")[0] : h.split("#")[0].split("/").pop())));
       if (pages.size === 1 && list.every((h) => h.startsWith("#s-") || h.startsWith("/rules/"))) continue;
-      // The publisher's own web links: one name, a page and the same page through an email
-      // client's link wrapper (safelinks.protection.outlook.com). Their text, not ours.
-      if (list.every((h) => /^https?:/.test(h))) {
-        publisher.push(`${p.path}: "${name}"`);
-        continue;
-      }
+      // No exemption for the publisher's own web links (one name, a page and the same page
+      // through an email client's link wrapper, as on 66 RCNY Chapter 18): since #113 webNotesFor
+      // tells them apart, so two web addresses under one name fail here like any other.
       problems.push(`${p.path}: "${name}" goes to ${list.join(" | ")}`);
     }
     const buttons = [...p.html.matchAll(/<button [^>]*aria-label="([^"]*)"/g)].map((m) => text(m[1]));
@@ -193,5 +189,4 @@ test("every Rules page: one link name never goes to two places; no two buttons s
     if (dup.length) problems.push(`${p.path}: buttons share ${dup.join(", ")}`);
   }
   assert.deepEqual(problems.slice(0, 20), [], `${problems.length} pages with a shared name`);
-  if (publisher.length) t.diagnostic(`the publisher's own web links share a name on ${publisher.length} pages: ${publisher.slice(0, 5).join("; ")}`);
 });
