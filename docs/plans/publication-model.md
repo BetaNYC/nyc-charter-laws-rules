@@ -90,7 +90,7 @@ These are corrections to the original, verified against `origin/main` on 2026-08
 
 | June plan says | Actually true now | Consequence |
 |---|---|---|
-| `refresh-data.yml` is "planned (issue #2), not yet built" | **Built and running daily** at 11:00 UTC, with a `git diff --quiet` change guard and idempotent build | Phase 3 shrinks to *adding a branch-cut step to an existing workflow* — much smaller |
+| `refresh-data.yml` is "planned (issue #2), not yet built" | **Built and running daily** (06:00 UTC since 2026-12-25), with a `git diff --quiet` change guard and idempotent build | Phase 3 shrinks to *adding a branch-cut step to an existing workflow* — much smaller |
 | `engines.node: ">=18"` | **`">=20"`** | §8's version-safety note relaxes; Node 20 APIs are fair game |
 | Generator string `@0.1.2` | **`0.2.0`** | Cosmetic, but `metadata.json` must read the version, not hardcode it |
 | admin_code 12,576 / rules 8,656 sections | **12,591 / 8,686** | Phase 2 file-count estimates rise ~45; immaterial, but don't cite the old figures |

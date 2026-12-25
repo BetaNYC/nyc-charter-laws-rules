@@ -94,11 +94,13 @@ name: Refresh Data
 
 on:
   schedule:
-    # 11:00 UTC = 07:00 EDT / 06:00 EST. GitHub Actions cron is UTC ONLY and does
+    # 06:00 UTC = 02:00 EDT / 01:00 EST, so a new release is on npm before mcp.beta.nyc
+    # looks for one at 04:00 New York time (BetaNYC/mcp-server#128). It was 11:00 UTC,
+    # which left new law text waiting there for almost a day. GitHub Actions cron is UTC ONLY and does
     # NOT observe DST, so the local run time shifts an hour across the year; it can
     # also lag several minutes under load. Immaterial — AML publishes irregularly
-    # and the requirement is just "once each morning."
-    - cron: "0 11 * * *"
+    # and the requirement is just "once a day, before 04:00."
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       reason:

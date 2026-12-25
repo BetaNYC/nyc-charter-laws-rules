@@ -31,7 +31,7 @@ if (ok) {
 }
 
 const WHAT_TO_DO =
-  "Wait for the daily refresh (Refresh Data, 11:00 UTC) to rebuild and commit the index with the code on main, " +
+  "Wait for the daily refresh (Refresh Data, 06:00 UTC) to rebuild and commit the index with the code on main, " +
   "or start it now: gh workflow run refresh-data.yml -R BetaNYC/nyc-charter-laws-rules. " +
   "Then release from a commit that includes the refresh's commit. " +
   "If this stopped a release, nothing was published: see RELEASES.md, \"Manual releases\".";
