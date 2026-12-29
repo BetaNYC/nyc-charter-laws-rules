@@ -153,7 +153,7 @@ async function connect(env) {
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [join(ROOT, "dist", "index.js")],
-    env: { ...process.env, ...env },
+    env: { BETANYC_NOTICES: "off", ...process.env, ...env },
     stderr: "ignore",
   }));
   return client;

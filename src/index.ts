@@ -5,6 +5,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { connectNotices } from "./betanyc-tools.js";
 import { TOOLS, callTool, FOOTER_WARNING, SERVER_INSTRUCTIONS } from "./tools.js";
 import { INDEX_DIR, INDEX_DIR_ENV } from "./corpus.js";
 import { PACKAGE_VERSION } from "./version.js";
@@ -36,5 +37,7 @@ if (process.env[INDEX_DIR_ENV]?.trim()) {
   console.error(`nyc-charter-laws-rules: serving index from ${INDEX_DIR} (${INDEX_DIR_ENV})`);
 }
 
-const transport = new StdioServerTransport();
+// Short notes from BetaNYC (mcp-server#158): read in the background, never part of the data. BETANYC_NOTICES
+// turns them down or off; off makes no request. The words about it go to stderr: stdout is the protocol's.
+const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-charter-laws-rules", version: PACKAGE_VERSION, repoUrl: "https://github.com/BetaNYC/nyc-charter-laws-rules" });
 await server.connect(transport);

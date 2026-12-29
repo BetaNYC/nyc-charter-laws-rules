@@ -138,7 +138,7 @@ test("WHATS-CHANGED.md is listed in the package's files", () => {
 test("over stdio, the SDK client accepts both answers against their output schemas", async () => {
   // Client.callTool validates structuredContent against the outputSchema from tools/list
   // and throws when it does not match, so this is the MCP contract checked end to end.
-  const transport = new StdioClientTransport({
+  const transport = new StdioClientTransport({ env: { BETANYC_NOTICES: "off" },
     command: process.execPath,
     args: [join(ROOT, "dist", "index.js")],
     stderr: "ignore",

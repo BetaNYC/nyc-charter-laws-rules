@@ -141,7 +141,7 @@ function mcpSession(envOverride) {
     const env = { ...process.env };
     delete env[FOOTER_ENV];
     Object.assign(env, envOverride);
-    const child = spawn(process.execPath, [SERVER], { env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [SERVER], { env: { ...env, BETANYC_NOTICES: "off" }, stdio: ["pipe", "pipe", "pipe"] });
     let buf = "";
     let stderr = "";
     const responses = new Map();

@@ -26,7 +26,7 @@ test("every tool is read-only, answers from local data, and has a title", () => 
 
 test("over stdio: tools/list carries the annotations", async () => {
   const client = new Client({ name: "annotations-test", version: "0" });
-  await client.connect(new StdioClientTransport({
+  await client.connect(new StdioClientTransport({ env: { BETANYC_NOTICES: "off" },
     command: process.execPath,
     args: [join(ROOT, "dist", "index.js")],
     stderr: "ignore",

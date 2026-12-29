@@ -93,6 +93,16 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
+## v0.9.0 — Unreleased
+
+- Moves to BetaNYC's shared module 1.6.0.
+- **Short notes from BetaNYC in copies run on a person's own computer** (BetaNYC/mcp-server#158), from the
+  public list [mcp-notices](https://github.com/BetaNYC/mcp-notices). Urgent notes go on every answer, errors
+  included, as a last text block. News and new-version notes show once per connection, on the first answer after
+  the list has been read, and in `about_betanyc`. `BETANYC_NOTICES` is `all` (the default), `urgent` or `off`;
+  `off` makes no request. The list is read in the background, at most once an hour. The data in an answer is
+  unchanged.
+
 ## v0.8.4 — 2026-12-23
 
 - `get_title` finds every chapter by the name `list_titles` gives it, such as "Title 24,
