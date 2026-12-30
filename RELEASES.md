@@ -93,7 +93,7 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
-## v0.9.0 — Unreleased
+## v0.9.0 — 2026-12-29
 
 - Moves to BetaNYC's shared module 1.7.0.
 - `about_data` with no topic is a short list when the full answer is large, because one AI app showed nothing at all for a large answer. `topic` gives one source in full; `topic: "all"` gives every source in full.
