@@ -30,7 +30,8 @@ import assert from "node:assert/strict";
 import { TOOLS, SERVER_INSTRUCTIONS } from "../dist/tools.js";
 import { toolListSize } from "../dist/betanyc-tools.js";
 
-const BUDGET_CHARS = 19_000;
+// Shared module 1.7.0 says how to get the short and the full answers (about 250 characters).
+const BUDGET_CHARS = 19_400;
 
 test("tool definitions plus server instructions stay within the size budget", () => {
   const size = toolListSize(TOOLS, SERVER_INSTRUCTIONS);

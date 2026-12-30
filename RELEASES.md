@@ -95,7 +95,10 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ## v0.9.0 — Unreleased
 
-- Moves to BetaNYC's shared module 1.6.0.
+- Moves to BetaNYC's shared module 1.7.0.
+- `about_data` with no topic is a short list when the full answer is large, because one AI app showed nothing at all for a large answer. `topic` gives one source in full; `topic: "all"` gives every source in full.
+- `whats_changed` with no filter and no limit gives the newest entries that fit in 8 KB. It says how many older ones there are, how many of them are corrections, and how to get them.
+- News and new-version notes are shown again on the next answer when the one that had them was over 40,000 bytes. The new-version note says how to update.
 - **Short notes from BetaNYC in copies run on a person's own computer** (BetaNYC/mcp-server#158), from the
   public list [mcp-notices](https://github.com/BetaNYC/mcp-notices). Urgent notes go on every answer, errors
   included, as a last text block. News and new-version notes show once per connection, on the first answer after

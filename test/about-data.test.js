@@ -27,7 +27,7 @@ const versions = JSON.parse(readFileSync(join(INDEX_DIR, "versions.json"), "utf8
 const TOPICS = ["charter", "admin-code", "rules"];
 const LAW_TOOLS = ["search", "get_section", "list_titles", "get_title", "get_version"];
 
-const ask = (args) => makeBetanycTools().call("about_data", args);
+const ask = (args) => makeBetanycTools().call("about_data", { topic: "all", ...args });
 const one = (body, topic) => body.sources.find((s) => s.topic === topic);
 
 test("every tool says where its data comes from, so a new tool cannot ship unexplained", () => {
@@ -133,7 +133,7 @@ test("the server fails at startup when DATA-SOURCES.json names another repo", ()
 
 test("about_data ends with the one-line disclaimer, like the other shared tools", async () => {
   resetFooterState({});
-  const r = await callTool("about_data", {});
+  const r = await callTool("about_data", { topic: "all" });
   assert.ok(r.content[0].text.endsWith(COMPACT_FOOTER));
   assert.equal(r.structuredContent.contact_email, "lab@beta.nyc", "structuredContent is untouched");
 });
@@ -183,7 +183,7 @@ test("over stdio: an index with no date for a document says so instead of a date
   writeFileSync(join(dir, "versions.json"), JSON.stringify({ charter: versions.charter }));
   const client = await connect({ NYC_LAWS_INDEX_DIR: dir });
   try {
-    const r = await client.callTool({ name: "about_data", arguments: {} });
+    const r = await client.callTool({ name: "about_data", arguments: { topic: "all" } });
     const body = r.structuredContent;
     assert.equal(one(body, "charter").as_of, versions.charter.indexedAt);
     for (const topic of ["admin-code", "rules"]) {

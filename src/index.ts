@@ -39,5 +39,5 @@ if (process.env[INDEX_DIR_ENV]?.trim()) {
 
 // Short notes from BetaNYC (mcp-server#158): read in the background, never part of the data. BETANYC_NOTICES
 // turns them down or off; off makes no request. The words about it go to stderr: stdout is the protocol's.
-const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-charter-laws-rules", version: PACKAGE_VERSION, repoUrl: "https://github.com/BetaNYC/nyc-charter-laws-rules" });
+const transport = connectNotices(new StdioServerTransport(), { serverName: "nyc-charter-laws-rules", version: PACKAGE_VERSION, npmPackage: "@betanyc/nyc-charter-laws-rules", repoUrl: "https://github.com/BetaNYC/nyc-charter-laws-rules" });
 await server.connect(transport);
