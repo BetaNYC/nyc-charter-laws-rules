@@ -14,7 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("stdout carries only JSON-RPC messages, the warning goes to stderr", async () => {
   const child = spawn(process.execPath, [join(ROOT, "dist", "index.js")], {
-    env: { ...process.env, NYC_CLR_FOOTER: "not-a-mode" },
+    env: { ...process.env, NYC_CLR_FOOTER: "not-a-mode", BETANYC_NOTICES: "off" },
     stdio: ["pipe", "pipe", "pipe"],
   });
   let out = "";
