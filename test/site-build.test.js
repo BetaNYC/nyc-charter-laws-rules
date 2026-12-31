@@ -1243,3 +1243,15 @@ test("a Charter chapter's card: number, name and count; a repealed one keeps [Re
   // No number: the Preamble's card leaves the number empty and names it.
   assert.match(card({ citation: "Preamble", title: "Preamble", path: "/charter/chapters/preamble" }), /<span class="tc-num"><\/span><span class="tc-name">Preamble<\/span>/);
 });
+
+test("the site serves its own fonts: every file fonts.css names is copied, and none is on another site", () => {
+  const css = readFileSync(join(ROOT, "site", "assets", "fonts.css"), "utf8");
+  const files = [...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.equal(files.length, 5);
+  const build = readFileSync(join(ROOT, "scripts", "lib", "site", "build.js"), "utf8");
+  for (const f of files) {
+    assert.match(f, /^fonts\/[\w-]+\.woff2$/);
+    assert.ok(build.includes(`["site/assets/${f}", "assets/${f}"]`), f);
+    assert.equal(readFileSync(join(ROOT, "site", "assets", f)).subarray(0, 4).toString(), "wOF2", f);
+  }
+});

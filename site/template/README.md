@@ -25,4 +25,6 @@ done
 
 Anything the law site needs beyond the template lives in `site/assets/law.css`, which names no
 colors: it uses only the template's variables, so `site.css` stays the one file that names a color.
+The template loads no web fonts, so `site/assets/fonts.css` does: Poppins and Roboto, from this
+site and not from a font company (Noel, 2026-12-30).
 The BetaNYC logos are BetaNYC's marks and are not covered by the MIT license.

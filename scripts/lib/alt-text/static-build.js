@@ -77,7 +77,7 @@ export function inboxCsp(endpoint, { nysds = false, counter = false } = {}) {
   const origin = new URL(endpoint).origin;
   const style = nysds ? `'self' 'unsafe-hashes' ${NYSDS_STYLE_HASH}` : "'self'";
   const count = counter ? ` ${COUNTER_ORIGIN}` : "";
-  return `default-src 'none'; img-src 'self'${count}; style-src ${style}; script-src 'self'; connect-src ${origin}${count}; base-uri 'none'; form-action 'none'; object-src 'none'`;
+  return `default-src 'none'; img-src 'self'${count}; style-src ${style}; font-src 'self'; script-src 'self'; connect-src ${origin}${count}; base-uri 'none'; form-action 'none'; object-src 'none'`;
 }
 
 // JSON inside <script type="application/json">: every "<" is written as the escape \u003c, so
