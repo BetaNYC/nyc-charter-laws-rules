@@ -93,7 +93,7 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
-## v0.10.0 — Unreleased
+## v0.10.0 — 2026-12-31
 
 - **Links to the section, not the whole book** (#127). `get_section` ends with `Link to this section:` and the record's page on
   law.beta.nyc, marked as BetaNYC's unofficial copy, above the source line. Each `search` result has its page's link
