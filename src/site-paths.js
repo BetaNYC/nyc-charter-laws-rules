@@ -112,6 +112,9 @@ export function uniqueSlugs(records, slugOf) {
  * @returns {Map<string, string>}
  */
 export function sitePaths(corpus, records) {
+  // An index built before 0.7.0 marks no record as a chapter, so a chapter cannot be told from a
+  // section: no paths at all. Every document built since has chapter records.
+  if (!records.some((r) => r.level === "Chapter")) return new Map();
   const book = `/${BOOK_SLUGS[corpus]}`;
   /** @type {Map<string, typeof records>} */
   const under = new Map();
