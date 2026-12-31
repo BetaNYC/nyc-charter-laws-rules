@@ -188,7 +188,7 @@ test("build-site makes /describe-pictures/ in inbox mode from the committed pict
     assert.ok(head.indexOf("Content-Security-Policy") < head.search(/<link |<script /), "the policy is first");
     // style-src also allows, by its hash alone, the one inline style NYSDS's nys-select renders
     // (<slot style="display: none;">); nothing else inline.
-    assert.match(head, /content="default-src &#39;none&#39;; img-src &#39;self&#39; https:\/\/betanyc\.goatcounter\.com; style-src &#39;self&#39; &#39;unsafe-hashes&#39; &#39;sha256-biLFinpqYMtWHmXfkA1BPeCY0\/fNt46SAZ\+BBk5YUog=&#39;; script-src &#39;self&#39;; connect-src https:\/\/www\.beta\.nyc https:\/\/betanyc\.goatcounter\.com; /);
+    assert.match(head, /content="default-src &#39;none&#39;; img-src &#39;self&#39; https:\/\/betanyc\.goatcounter\.com; style-src &#39;self&#39; &#39;unsafe-hashes&#39; &#39;sha256-biLFinpqYMtWHmXfkA1BPeCY0\/fNt46SAZ\+BBk5YUog=&#39;; font-src &#39;self&#39;; script-src &#39;self&#39;; connect-src https:\/\/www\.beta\.nyc https:\/\/betanyc\.goatcounter\.com; /);
     for (const m of html.matchAll(/<(?:link|script|img)\b[^>]*\b(?:href|src)="([^"]+)"/g)) {
       if (/rel="canonical"/.test(m[0])) continue;
       assert.ok(m[1].startsWith("/"), `${m[1]} is on the site`);

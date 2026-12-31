@@ -58,6 +58,7 @@ export function page(p) {
     `<meta property="og:description" content="${escapeHtml(p.description)}">`,
     `<meta property="og:url" content="${escapeHtml(canonical)}">`,
     `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">`,
+    `<link rel="stylesheet" href="/assets/fonts.css">`,
     `<link rel="stylesheet" href="/assets/site.css">`,
     `<link rel="stylesheet" href="/assets/law.css">`,
     `<script src="/assets/nav.js" defer></script>`,
