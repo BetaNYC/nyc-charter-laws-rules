@@ -67,7 +67,7 @@
     "test:site-data": "node --test test/site-data/*.test.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^3.23.0"
   },
   "devDependencies": {
