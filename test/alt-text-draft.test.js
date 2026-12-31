@@ -141,6 +141,11 @@ test("makeClient needs a key", () => {
   assert.throws(() => makeClient({ apiKey: "" }), /ANTHROPIC_API_KEY is not set/);
 });
 
+// The Anthropic client reads ANTHROPIC_BASE_URL, which a shell behind a local proxy sets (issue
+// #107); these tests check the default address. node --test gives each file its own process, so
+// nothing needs restoring.
+delete process.env.ANTHROPIC_BASE_URL;
+
 test("runDrafts posts to /v1/messages with the beta header, stores each draft, and never logs the key", async () => {
   const { fx, source, inv } = setup();
   const fetch = fakeFetch((body) => ({ json: message({ text: JSON.stringify({ alt: `alt for ${body.messages[0].content[0].source.media_type}`, long: "", unsure: "" }) }) }));
