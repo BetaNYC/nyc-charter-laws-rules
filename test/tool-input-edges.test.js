@@ -104,7 +104,7 @@ const out = runServer(`
       const r = await call("get_section", { citation: "Section BC 722", offset });
       const m = /Showing characters (\\d+) to (\\d+) of (\\d+)\\.(?: Call again with offset (\\d+) for the next part\\.)?/.exec(r.body);
       if (!m) throw new Error("no part line: " + r.body.slice(0, 300));
-      parts.push(r.body.slice(r.body.indexOf(m[0]) + m[0].length).replace(/^\\n\\n/, "").replace(/…$/, ""));
+      parts.push(r.body.slice(r.body.indexOf(m[0]) + m[0].length).replace(/^\\n\\n/, "").replace(/\\n\\nLink to this section: \\S+ \\(BetaNYC's unofficial copy\\)$/, "").replace(/…$/, ""));
       if (!m[4]) break;
       offset = Number(m[4]);
     }
@@ -231,7 +231,7 @@ describe("get_section: a long text comes in parts", () => {
   });
   test("a short section is whole, with no part line", () => {
     assert.doesNotMatch(out["259 whole"].body, /Showing characters/);
-    assert.match(out["259 whole"].body, /a\. There shall be an independent budget office\.$/);
+    assert.match(out["259 whole"].body, /a\. There shall be an independent budget office\.\n\nLink to this section: https:\/\/law\.beta\.nyc\/charter\/sections\/259 \(BetaNYC's unofficial copy\)$/);
   });
   test("an offset into a short section shows the rest, and says so", () => {
     assert.match(out["259 offset"].body, /^Showing characters 3 to \d+ of \d+\.$/m);

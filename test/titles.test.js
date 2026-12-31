@@ -371,7 +371,7 @@ describe("get_section, get_title and list_titles with titles", () => {
       "[RULES] 30 RCNY § 1-01 — § 1-01 Purpose. (Title 30: Rent Guidelines Board)\n" +
       "[RULES] 38-A RCNY § 1-01 — § 1-01 Definitions. (Title 38-A: Civilian Complaint Review Board)"
     ), out["tool ambiguous"]);
-    assert.match(out["tool match"], /^\[RULES\] 24 RCNY Health Code § 81\.08 \(matched in corpus: rules; in Title 24: Department of Health and Mental Hygiene\)\n§ 81\.08 Foods Containing Artificial Trans Fat\.\n\nTrans fat text\.$/);
+    assert.match(out["tool match"], /^\[RULES\] 24 RCNY Health Code § 81\.08 \(matched in corpus: rules; in Title 24: Department of Health and Mental Hygiene\)\n§ 81\.08 Foods Containing Artificial Trans Fat\.\n\nTrans fat text\.\n\nLink to this section: https:\/\/law\.beta\.nyc\/rules\/titles\/24\/sections\/81\.08 \(BetaNYC's unofficial copy\)$/);
     assert.equal(out["tool title"], [
       "2 records: each chapter's heading, then its sections in order.",
       "",
@@ -391,7 +391,7 @@ describe("get_section, get_title and list_titles with titles", () => {
       "Title 30, Chapter 1 — Chapter 1: Rent Guidelines",
     ].join("\n"));
     assert.match(out["tool no title"], /^No sections found for "Title 99" in rules\. list_titles lists each title's chapters\. Searched: the Rules of the City of New York\.$/);
-    assert.match(out["tool search"], /^\[RULES\] 15 RCNY § 18-11 — § 18-11 Preface\.\nWater supply text\.$/);
+    assert.match(out["tool search"], /^\[RULES\] 15 RCNY § 18-11 — § 18-11 Preface\.\nWater supply text\.\nhttps:\/\/law\.beta\.nyc\/rules\/titles\/15\/sections\/18-11\n\nEach law\.beta\.nyc link is that result's page on BetaNYC's unofficial copy\.$/);
   });
 });
 

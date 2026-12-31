@@ -18,9 +18,11 @@
 
 import { createHash } from "node:crypto";
 import { BOOKS } from "./config.js";
+import { chapterSlug, sectionSlug, anySectionSlug, rulesChapterSlug, rulesSectionSlug, localCitation, uniqueSlugs, isSafeSlug, LOCAL_LAWS_SLUG } from "../../../src/site-paths.js";
 import { citeWithAnchor } from "../../../site/assets/jump.js";
 
-const SLUG_SAFE = /^[0-9a-z][0-9a-z.-]*$/;
+// The path rules are in src/site-paths.js, which the MCP server uses too (issue #127).
+export { chapterSlug, sectionSlug, anySectionSlug, rulesChapterSlug, localCitation };
 
 /** The sort key for a chapter-level record's citation ("Chapter 2-A" → [1, 2, "A"]). */
 export function chapterOrderKey(citation) {
@@ -37,23 +39,6 @@ function compareKeys(a, b) {
     if (a[i] > b[i]) return 1;
   }
   return 0;
-}
-
-/** "Chapter 2-A" → "2-a"; "Preamble" → "preamble". */
-export function chapterSlug(citation) {
-  const m = /^Chapter (\S+)$/.exec(citation);
-  const slug = (m ? m[1] : citation).toLowerCase().replace(/\s+/g, "-");
-  if (!SLUG_SAFE.test(slug)) throw new Error(`chapter citation "${citation}" does not make a safe path`);
-  return slug;
-}
-
-/** "§ 259" → "259"; "§ 20-t" → "20-t". */
-export function sectionSlug(citation) {
-  const m = /^§\s*(\S+)$/.exec(citation);
-  if (!m) throw new Error(`section citation "${citation}" is not "§ <number>"`);
-  const slug = m[1].toLowerCase();
-  if (!SLUG_SAFE.test(slug)) throw new Error(`section citation "${citation}" does not make a safe path`);
-  return slug;
 }
 
 /** The heading without its citation: "Section 259. Independent budget office." → "Independent budget office". */
@@ -127,22 +112,17 @@ export function loadBook({ corpus, indexJsonText, structure, versions }) {
     c.path = `/${book.slug}/chapters/${c.slug}`;
   }
   const sections = chapters.flatMap((c) => c.sections);
-  const byNumber = new Map();
-  for (const s of sections) {
-    const n = sectionSlug(s.citation);
-    if (!byNumber.has(n)) byNumber.set(n, []);
-    byNumber.get(n).push(s);
-  }
+  const { byNumber, slugs } = uniqueSlugs(sections, (s) => sectionSlug(s.citation));
   const shared = [];
   for (const [n, list] of byNumber) {
-    if (list.length === 1) {
-      list[0].slug = n;
-    } else {
-      for (const s of list) s.slug = `${n}-${s.id}`;
+    if (list.length > 1) {
       shared.push({ number: n, citation: list[0].citation, path: `/${book.slug}/sections/${n}`, sections: list });
     }
   }
-  for (const s of sections) s.path = `/${book.slug}/sections/${s.slug}`;
+  for (const s of sections) {
+    s.slug = slugs.get(s);
+    s.path = `/${book.slug}/sections/${s.slug}`;
+  }
   const paths = new Set();
   for (const r of [...chapters, ...sections]) {
     if (paths.has(r.path)) throw new Error(`two pages share the path ${r.path}`);
@@ -374,23 +354,6 @@ export function splitIntoParts(sections, { maxSections = PART_MAX_SECTIONS, maxC
 }
 
 /**
- * A path segment for any section citation. "§ 28-101.1" → "28-101.1" (sectionSlug, as the
- * Charter), "L.L. 2016/002" → "ll-2016-002", "Section FC 101" → "fc-101", anything else
- * lowercased with each run of other characters made one hyphen.
- */
-export function anySectionSlug(citation) {
-  if (/^§\s*\S+$/.test(citation)) return sectionSlug(citation);
-  const slug = String(citation)
-    .toLowerCase()
-    .replace(/^section\s+/, "")
-    .replace(/^l\.l\.\s*/, "ll-")
-    .replace(/[^0-9a-z.]+/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "");
-  if (!SLUG_SAFE.test(slug)) throw new Error(`section citation "${citation}" does not make a safe path`);
-  return slug;
-}
-
-/**
  * An Admin Code heading without its citation: "§ 11-601 Definitions." → "Definitions";
  * "Section EC 80: General" → "General"; "Chapter 9. Career ..." → "Career ..."; "Section 110.1"
  * (cited "§ 110.1") → "". An empty result means the heading is only the citation.
@@ -476,21 +439,18 @@ export function adminChapterKey(citation) {
  * an id-suffixed path that loses its pair lands through the 404 page (its id is in redirects.json).
  */
 function chapterPaths(t, slugOf, shared) {
-  const bySlug = new Map();
-  for (const c of t.chapters) {
-    const n = slugOf(c.citation);
-    if (!bySlug.has(n)) bySlug.set(n, []);
-    bySlug.get(n).push(c);
-  }
-  for (const [n, list] of bySlug) {
-    for (const c of list) c.slug = list.length === 1 ? n : `${n}-${c.id}`;
+  const { byNumber, slugs } = uniqueSlugs(t.chapters, (c) => slugOf(c.citation));
+  for (const [n, list] of byNumber) {
     if (list.length > 1) shared.push({ number: n, title: t, citation: list[0].citation, path: `${t.path}/chapters/${n}`, chapters: list });
   }
-  for (const c of t.chapters) c.path = `${t.path}/chapters/${c.slug}`;
+  for (const c of t.chapters) {
+    c.slug = slugs.get(c);
+    c.path = `${t.path}/chapters/${c.slug}`;
+  }
 }
 
 /** The group for the local-law chapters, which have no Title record and no § numbering. Its name is BetaNYC's. */
-export const LOCAL_LAWS = { slug: "local-laws", citation: "Local laws", title: "Local laws by year" };
+export const LOCAL_LAWS = { slug: LOCAL_LAWS_SLUG, citation: "Local laws", title: "Local laws by year" };
 
 /**
  * Whether a section or chapter is one of the Administrative Code's local-law notes or a year of
@@ -569,7 +529,7 @@ function layoutTitled({ corpus, book, v, sha, records, byId, groups }) {
   const titleList = [...titles.values()].sort((a, b) => compareKeys(titleKey(a.number), titleKey(b.number)));
   for (const t of titleList) {
     t.chapters.sort((a, b) => compareKeys(adminChapterKey(a.citation), adminChapterKey(b.citation)) || a.order - b.order);
-    if (!SLUG_SAFE.test(t.slug)) throw new Error(`title "${t.citation}" does not make a safe path`);
+    if (!isSafeSlug(t.slug)) throw new Error(`title "${t.citation}" does not make a safe path`);
   }
 
   // Chapter paths, under their title. Two chapters of one title with one number (four pairs in
@@ -595,21 +555,13 @@ function layoutTitled({ corpus, book, v, sha, records, byId, groups }) {
   const chapters = titleList.flatMap((t) => t.chapters);
 
   // Section paths: as the Charter's, one segment from the citation; shared numbers get the id.
-  const byNumber = new Map();
-  for (const s of sections) {
-    const n = anySectionSlug(s.citation);
-    if (!byNumber.has(n)) byNumber.set(n, []);
-    byNumber.get(n).push(s);
-  }
+  const { byNumber, slugs } = uniqueSlugs(sections, (s) => anySectionSlug(s.citation));
   const shared = [];
   for (const [n, list] of byNumber) {
-    if (list.length === 1) list[0].slug = n;
-    else {
-      for (const s of list) s.slug = `${n}-${s.id}`;
-      shared.push({ number: n, citation: list[0].citation, path: `/${book.slug}/sections/${n}`, sections: list });
-    }
+    if (list.length > 1) shared.push({ number: n, citation: list[0].citation, path: `/${book.slug}/sections/${n}`, sections: list });
   }
   for (const s of sections) {
+    s.slug = slugs.get(s);
     s.path = `/${book.slug}/sections/${s.slug}`;
     s.fullCitation = `${book.label} ${s.citation}`;
     s.line = lineOf(s);
@@ -781,26 +733,6 @@ export function rulesCitations(records, chapterOf) {
   return { citations: out, healthCode };
 }
 
-/**
- * What a Rules record is called inside its own title and chapter: "Title 19, Chapter 55,
- * Schedule A" in Title 19's Chapter 55 is "Schedule A"; "New York City Health Code, Title III,
- * Article 48" in the Health Code is "Title III, Article 48". Section citations are unchanged.
- */
-export function localCitation(citation, titleNumber, chapter) {
-  let c = String(citation);
-  const t = `Title ${titleNumber}, `;
-  if (c.toLowerCase().startsWith(t.toLowerCase())) c = c.slice(t.length);
-  if (chapter && c.startsWith(`${chapter.citation}, `)) c = c.slice(chapter.citation.length + 2);
-  return c;
-}
-
-/** A Rules chapter's path segment: "Chapter 18" → "18"; "Apartment & Loft Order #49 (2017)" → "apartment-loft-order-49-2017". */
-export function rulesChapterSlug(citation) {
-  const m = /^Chapter (\S+)$/.exec(citation);
-  if (m && SLUG_SAFE.test(m[1].toLowerCase())) return m[1].toLowerCase();
-  return anySectionSlug(citation);
-}
-
 function layoutRules({ corpus, book, v, sha, records, byId, groups }) {
   const chapterRecs = records.filter((r) => r.level === "Chapter");
   const chapterIds = new Set(chapterRecs.map((c) => c.id));
@@ -819,7 +751,7 @@ function layoutRules({ corpus, book, v, sha, records, byId, groups }) {
       const g = titleGroups.get(number);
       const heading = g?.heading ?? chapterRecs.find((c) => c.titleNumber === number && c.titleHeading)?.titleHeading ?? "";
       const slug = number.toLowerCase();
-      if (!SLUG_SAFE.test(slug)) throw new Error(`Rules title "${number}" does not make a safe path`);
+      if (!isSafeSlug(slug)) throw new Error(`Rules title "${number}" does not make a safe path`);
       const t = {
         kind: "title",
         id: g?.id ?? `title-${slug}`,
@@ -898,22 +830,17 @@ function layoutRules({ corpus, book, v, sha, records, byId, groups }) {
   const lineOfRule = (s) => (s.title ? `${s.local}. ${s.title}` : s.local);
   for (const t of titleList) {
     const own = [...t.sections, ...t.chapters.flatMap((c) => c.sections)];
-    const byNumber = new Map();
-    for (const s of own) {
-      // A group record's path keeps its chapter ("chapter-2-subchapter-b"); its name in lists does not.
-      const n = anySectionSlug(localCitation(s.citation, s.titleNumber, null));
-      s.number = n;
-      if (!byNumber.has(n)) byNumber.set(n, []);
-      byNumber.get(n).push(s);
-    }
+    const { byNumber, slugs } = uniqueSlugs(own, rulesSectionSlug);
     for (const [n, list] of byNumber) {
-      if (list.length === 1) list[0].slug = n;
-      else {
-        for (const s of list) s.slug = `${n}-${s.id}`;
+      for (const s of list) s.number = n;
+      if (list.length > 1) {
         shared.push({ number: n, title: t, citation: list[0].local, fullCitation: rcnyForm(`Title ${t.number}, ${localCitation(list[0].citation, t.number, null)}`, t.number).replace(/^(\S+ RCNY) (?=§)/, list.every((x) => x.healthCode) ? "$1 Health Code " : "$1 "), path: `${t.path}/sections/${n}`, sections: list });
       }
     }
-    for (const s of own) s.path = `${t.path}/sections/${s.slug}`;
+    for (const s of own) {
+      s.slug = slugs.get(s);
+      s.path = `${t.path}/sections/${s.slug}`;
+    }
   }
   for (const s of sections) {
     s.line = lineOfRule(s);

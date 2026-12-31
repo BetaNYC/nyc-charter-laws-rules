@@ -1,7 +1,9 @@
 // The site's fixed settings (issue #62). One place for the address and the name.
 
+import { SITE_BASE, BOOK_SLUGS } from "../../../src/site-paths.js";
+
 /** Every absolute URL (canonical links, sitemaps, structured data) starts with this. */
-export const SITE_BASE = "https://law.beta.nyc";
+export { SITE_BASE };
 
 /** The site's name, at the end of every page title. */
 export const SITE_NAME = "BetaNYC Law Reader";
@@ -55,7 +57,7 @@ export const WEBMCP_ORIGIN_TRIAL_EXPIRES = "2027-03-30T00:00:00.000Z";
 export const BOOKS = {
   charter: {
     corpus: "charter",
-    slug: "charter",
+    slug: BOOK_SLUGS.charter,
     label: "NYC Charter",
     name: "New York City Charter",
     short: "Charter",
@@ -67,7 +69,7 @@ export const BOOKS = {
   // layout; `source` is its id in DATA-SOURCES.json.
   admin_code: {
     corpus: "admin_code",
-    slug: "admin-code",
+    slug: BOOK_SLUGS.admin_code,
     source: "admin-code",
     label: "NYC Administrative Code",
     name: "New York City Administrative Code",
@@ -84,7 +86,7 @@ export const BOOKS = {
   // posts current rules (src/tools.ts FOOTER: "For the latest rules information, see ...").
   rules: {
     corpus: "rules",
-    slug: "rules",
+    slug: BOOK_SLUGS.rules,
     source: "rules",
     label: "NYC Rules",
     name: "Rules of the City of New York",

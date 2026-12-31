@@ -93,6 +93,13 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
+## v0.10.0 — Unreleased
+
+- **Links to the section, not the whole book** (#127). `get_section` ends with `Link to this section:` and the record's page on
+  law.beta.nyc, marked as BetaNYC's unofficial copy, above the source line. Each `search` result has its page's link
+  under its snippet. The path rules are the site build's own, now in one file both use (`src/site-paths.js`). A record the
+  index cannot place gets no link. The source line and its link to the publisher are unchanged.
+
 ## v0.9.0 — 2026-12-29
 
 - Moves to BetaNYC's shared module 1.7.0.
