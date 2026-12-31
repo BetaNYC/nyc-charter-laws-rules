@@ -62,6 +62,7 @@ on:
       - "scripts/lib/alt-text/**"
       - "site/**"
       - "src/tools.ts"
+      - "src/site-paths.js"
       - "DATA-SOURCES.json"
       - "package.json"
       - "package-lock.json"

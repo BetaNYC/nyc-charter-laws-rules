@@ -13,6 +13,7 @@ import {
   getTitle,
   findTitle,
   sharesCitation,
+  siteUrl,
   namesTitle,
   getVersions,
   fullCitation,
@@ -31,7 +32,7 @@ import { PACKAGE_VERSION } from "./version.js";
  * servers (betanyc-ai-workspace platform/system/whats-changed-standard.md § 7 and
  * about-data-standard.md). betanyc-tools.ts is a copy of the workspace's canonical file: never
  * edit it here. WHATS-CHANGED.md and DATA-SOURCES.json ship in the npm package (package.json
- * `files`), one level above dist/. This repo has no website, so links go to GitHub.
+ * `files`), one level above dist/. Their links go to GitHub.
  *
  * How current each source is comes from the index this server is actually serving: the
  * `indexedAt` time build-index.js writes into versions.json for each document (hooks below).
@@ -605,17 +606,21 @@ export async function callTool(name: string, args: unknown) {
         const notice = searchNotice(mode, terms, allTermTotal);
         const count = searchCountLine({ mode, shown: results.length, allTermResults, total, allTermTotal, limit: max });
         let cut = false;
+        let linked = false;
         const body = results
           .map((s) => {
             cut ||= s.text.length > SNIPPET_CHARS;
-            return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}${idTag(s)}\n${snippet(s.text, patterns)}`;
+            const url = siteUrl(s);
+            linked ||= url !== null;
+            return `[${s.corpus.toUpperCase()}] ${fullCitation(s)} — ${s.heading}${idTag(s)}\n${snippet(s.text, patterns)}${url ? `\n${url}` : ""}`;
           })
           .join("\n\n---\n\n");
         const cutNote = cut
           ? `Each snippet is at most ${SNIPPET_CHARS} characters of the section, around the first match; … marks text left out. get_section returns a section's full text.`
           : null;
+        const linkNote = linked ? "Each law.beta.nyc link is that result's page on BetaNYC's unofficial copy." : null;
         // After the results, so the first line stays the notice (issue #30) and results start on line 3.
-        const text = [notice, body, count, whole, cutNote].filter(Boolean).join("\n\n");
+        const text = [notice, body, count, whole, cutNote, linkNote].filter(Boolean).join("\n\n");
         return answer(text, results.map((s) => s.corpus), "snippets");
       }
 
@@ -727,8 +732,11 @@ export async function callTool(name: string, args: unknown) {
         const from = offset ?? 0;
         const { part: piece, end } = textPart(section.text, from, max_chars ?? DEFAULT_MAX_CHARS);
         const line = partLine(section.text.length, from, end);
+        // The page for this record (issue #127), above the source line, which names the official text.
+        const url = siteUrl(section);
+        const link = url ? `\n\nLink to this ${section.level === "Chapter" ? "chapter" : "section"}: ${url} (BetaNYC's unofficial copy)` : "";
         const shownId = sharesCitation(section) ? `; id ${section.id}` : "";
-        const text = `${part}[${section.corpus.toUpperCase()}] ${fullCitation(section)} (matched in corpus: ${section.corpus}${name ? `; in ${name}` : ""}${shownId})\n${section.heading}\n\n${line ? `${line}\n\n` : ""}${piece}`;
+        const text = `${part}[${section.corpus.toUpperCase()}] ${fullCitation(section)} (matched in corpus: ${section.corpus}${name ? `; in ${name}` : ""}${shownId})\n${section.heading}\n\n${line ? `${line}\n\n` : ""}${piece}${link}`;
         return answer(text, [section.corpus]);
       }
 

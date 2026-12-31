@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { homedir } from "os";
 import { fileURLToPath } from "url";
+import { SITE_BASE, sitePaths } from "./site-paths.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -615,6 +616,28 @@ export function sharesCitation(s: Section): boolean {
     sharedFullCache.set(all, shared);
   }
   return shared.has(citationKey(fullCitation(s)));
+}
+
+const sitePathCache = new WeakMap<Section[], Map<string, string>>();
+/**
+ * The record's page on law.beta.nyc (issue #127), worked out with the site build's own path rules
+ * (site-paths.js), or null when the index does not say enough to place it: never a guess. An index
+ * the build would refuse (a citation that makes no safe path) gets no links at all.
+ */
+export function siteUrl(s: Section): string | null {
+  const all = loadCorpus(s.corpus);
+  let paths = sitePathCache.get(all);
+  if (!paths) {
+    try {
+      paths = sitePaths(s.corpus, all);
+    } catch (err) {
+      console.error(`nyc-charter-laws-rules: no law.beta.nyc links for ${s.corpus}: ${err instanceof Error ? err.message : String(err)}`);
+      paths = new Map();
+    }
+    sitePathCache.set(all, paths);
+  }
+  const path = paths.get(s.id);
+  return path ? SITE_BASE + path : null;
 }
 
 function titledCitation(s: Section): string {

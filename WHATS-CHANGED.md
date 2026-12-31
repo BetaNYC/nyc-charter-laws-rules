@@ -7,6 +7,14 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## Unreleased: Answers link to the section itself
+
+- **Tags:** MCP
+- **What changed:** Ask for a section of the Charter, the Administrative Code or the Rules, and the answer now ends with a link to that section's own page on law.beta.nyc. Search results each have one too. Before, the only links went to the first page of the whole book on the publisher's site, so an assistant could offer that as the link to the section. The page is BetaNYC's unofficial copy, and the answer says so. The line naming the official source is still there. When the server cannot tell which page a record is on, it gives no link.
+- **Who it affects:** Anyone who fetches or searches for sections.
+- **MCP version:** [nyc-charter-laws-rules 0.10.0](RELEASES.md#v0100--unreleased)
+- **More detail:** [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/127)
+
 ## 2026-12-29: The server can show short notes from BetaNYC
 
 - **Tags:** MCP

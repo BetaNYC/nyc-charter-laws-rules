@@ -175,7 +175,7 @@ describe("get_section takes the website's citations", () => {
     assert.deepEqual(out["Section BC E104.2.2"], { ids: "a-bc-e104", part: "E104.2.2" });
     assert.deepEqual(out["§ 27-506(a)"], { ids: "a-27-506", part: "(a)" });
     assert.deepEqual(out["15 RCNY § 1-01(a)"], { ids: "r-1-01", part: "(a)" });
-    assert.match(out["tool part"], /^You asked for \(b\)\(1\), a part of § 1133\. The index holds whole sections, so the whole section follows\.\n\n\[CHARTER\] § 1133 \(matched in corpus: charter\)\n§ 1133 Records\.\n\n§ 1133 Records\. text\.$/);
+    assert.match(out["tool part"], /^You asked for \(b\)\(1\), a part of § 1133\. The index holds whole sections, so the whole section follows\.\n\n\[CHARTER\] § 1133 \(matched in corpus: charter\)\n§ 1133 Records\.\n\n§ 1133 Records\. text\.\n\nLink to this section: https:\/\/law\.beta\.nyc\/charter\/sections\/1133 \(BetaNYC's unofficial copy\)$/);
     assert.match(out["tool code part"], /^You asked for 102\.4\(1\), a part of Section FC 102\. The index holds whole sections, so the whole section follows\.\n\n\[ADMIN_CODE\] Section FC 102 /);
     assert.match(out["tool ambiguous part"], /^You asked for \(b\)\(1\), a part of a section\. The index holds whole sections, so these are the whole sections it may be in\.\n\nMultiple sections match "§ 1133\(b\)\(1\)"\./);
   });
