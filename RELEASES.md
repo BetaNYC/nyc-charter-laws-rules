@@ -101,6 +101,8 @@ Dates are New York (America/New_York). A hand-bumped version is headed
   index cannot place gets no link. The source line and its link to the publisher are unchanged.
 - The `search` tool's description says in everyday words what to use it for (rules, deadlines, land use, community boards,
   housing, permits, fines), so a tool finder that matches words offers it for such questions (BetaNYC/mcp-server#136).
+- Package updates from `npm audit fix` for the packages the server installs (MCP SDK 1.32.3 and its web-server parts, which
+  this server does not start). The packages that build the index are unchanged.
 
 ## v0.9.0 — 2026-12-29
 

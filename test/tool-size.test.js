@@ -23,7 +23,7 @@
 // budget raised to 19,000 on purpose, since the two parameters and what they do must be
 // advertised for a client to page.
 // 2026-12-30: search names everyday topics, so mcp.beta.nyc's find_tools, which matches words in
-// names and descriptions, finds it (BetaNYC/mcp-server#136). Measured 19,365; budget unchanged.
+// names and descriptions, finds it (BetaNYC/mcp-server#136). Measured 19,368; budget unchanged.
 //
 // Requires: npm run build (dist/ must exist). Guaranteed by "pretest".
 
