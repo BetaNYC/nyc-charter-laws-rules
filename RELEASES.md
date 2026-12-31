@@ -99,6 +99,8 @@ Dates are New York (America/New_York). A hand-bumped version is headed
   law.beta.nyc, marked as BetaNYC's unofficial copy, above the source line. Each `search` result has its page's link
   under its snippet. The path rules are the site build's own, now in one file both use (`src/site-paths.js`). A record the
   index cannot place gets no link. The source line and its link to the publisher are unchanged.
+- The `search` tool's description says in everyday words what to use it for (rules, deadlines, land use, community boards,
+  housing, permits, fines), so a tool finder that matches words offers it for such questions (BetaNYC/mcp-server#136).
 
 ## v0.9.0 — 2026-12-29
 

@@ -22,6 +22,8 @@
 // code forms it now takes ("Building Code 722.2.1.1.4", a bare "722.2.1.1.4"). Measured 18,624;
 // budget raised to 19,000 on purpose, since the two parameters and what they do must be
 // advertised for a client to page.
+// 2026-12-30: search names everyday topics, so mcp.beta.nyc's find_tools, which matches words in
+// names and descriptions, finds it (BetaNYC/mcp-server#136). Measured 19,365; budget unchanged.
 //
 // Requires: npm run build (dist/ must exist). Guaranteed by "pretest".
 
@@ -51,4 +53,13 @@ test("no sentence is repeated across the law-text tool descriptions", () => {
     assert.doesNotMatch(t.description, /Not legal advice/, `${t.name}: the disclaimer belongs in the instructions and answers`);
   }
   assert.match(SERVER_INSTRUCTIONS, /does not constitute legal advice/);
+});
+
+// BetaNYC/mcp-server#136: find_tools scores whole words in a tool's name and description, and gave
+// no law tool for this query.
+test("search's description has the words people use for City rules and land use", () => {
+  const { description } = TOOLS.find((t) => t.name === "search");
+  for (const w of ["ULURP", "community board", "review", "days", "land use", "rule", "deadline"]) {
+    assert.match(description, new RegExp(`\\b${w}s?\\b`), w);
+  }
 });
