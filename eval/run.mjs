@@ -38,7 +38,7 @@ function check(text, c, tool) {
   // data: … Official record: … (American Legal Publishing), <link>". This check was widened
   // because the answers changed, not after a run: see eval/runs/2026-11-18-round2-final.json.
   if (/_executive_order/.test(tool)) {
-    if (!/^From BetaNYC's archive of mayoral executive orders, not the City's official record: https:/m.test(text)) fails.push("no source line");
+    if (!/^The City's own executive orders, collected by BetaNYC .*: https:/m.test(text)) fails.push("no source line");
   } else if (!/^(Source: .*\(American Legal Publishing\)\.|BetaNYC modified this data: .*Official record: .*\(American Legal Publishing\), https:)/m.test(text)) {
     fails.push("no source line");
   }

@@ -38,7 +38,7 @@ test("the copy holds as many orders as the archive's two files, each ID once", (
 
 test("every answer says whose archive it is, the newest order's date, the copy's date, and that BetaNYC changed the data", async () => {
   for (const t of [await find({ year: 2026 }), await get("2026-EO-015"), await get("2026-EO-999"), await find({ query: "zzzzqq" })]) {
-    assert.match(t, /From BetaNYC's archive of mayoral executive orders, not the City's official record/);
+    assert.match(t, /The City's own executive orders, collected by BetaNYC from the City's Government Publications Portal \(https:\/\/a860-gpp\.nyc\.gov\)/);
     assert.ok(t.includes(`The newest order in this copy is dated ${data.newest}.`));
     assert.ok(t.includes(`The copy was made on ${data.source.copiedAt.slice(0, 10)}`));
     assert.match(t, /^BetaNYC modified this data: /m);
@@ -170,7 +170,7 @@ test("a long order comes in parts that join back into the whole text", async () 
   let got = "";
   for (let offset = 0; offset !== null; ) {
     const t = await get(o.id, { max_chars: 20_000, offset });
-    got += t.slice(t.indexOf("Full text:\n\n") + 12, t.lastIndexOf("\n\nFrom BetaNYC's archive"));
+    got += t.slice(t.indexOf("Full text:\n\n") + 12, t.lastIndexOf("\n\nThe City's own executive orders"));
     offset = /Call again with offset (\d+) for the next part/.exec(t)?.[1] ?? null;
     if (offset !== null) offset = Number(offset);
   }
@@ -225,7 +225,7 @@ test("bad requests say what to fix, and the law search never returns an order", 
   for (const query of ["Executive Order 15", "Office of Community Safety"]) {
     const t = await text("search", { query, limit: 50 });
     assert.doesNotMatch(t, /^\[\d{4}-E?EO-/m);
-    assert.doesNotMatch(t, /BetaNYC's archive of mayoral/);
+    assert.doesNotMatch(t, /The City's own executive orders/);
   }
 });
 

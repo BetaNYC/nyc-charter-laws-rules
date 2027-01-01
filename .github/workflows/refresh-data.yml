@@ -184,8 +184,8 @@ jobs:
         id: orders
         continue-on-error: true
         run: |
-          npm run fetch-orders
           npm run build
+          npm run fetch-orders
           if ! node --test test/orders.test.js; then
             git checkout -- data/index/json/executive_orders.json
             exit 1

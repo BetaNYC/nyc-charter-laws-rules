@@ -3,7 +3,7 @@
   "server": {
     "name": "nyc-charter-laws-rules",
     "title": "NYC Charter, Administrative Code and Rules MCP server",
-    "description": "An MCP server for searching and reading the New York City Charter, the Administrative Code and the Rules of the City of New York, and mayoral executive orders. The law text comes from an index BetaNYC builds from American Legal Publishing's bulk XML downloads, and the orders from BetaNYC's own archive; both ship with the package. It is for research only, not legal advice, and not the official text: check the code library or the order's PDF before relying on any of it.",
+    "description": "An MCP server for searching and reading the New York City Charter, the Administrative Code and the Rules of the City of New York, and mayoral executive orders. The law text comes from an index BetaNYC builds from American Legal Publishing's bulk XML downloads, and the orders are City records BetaNYC collected from the City's Government Publications Portal, nyc.gov and the Internet Archive; both ship with the package. It is for research only, not legal advice, and not the official text: check the code library or the order's PDF before relying on any of it.",
     "kind": "mcp",
     "repository": "https://github.com/BetaNYC/nyc-charter-laws-rules",
     "documentation_url": "https://github.com/BetaNYC/nyc-charter-laws-rules#readme",
@@ -271,7 +271,7 @@
       "terms": {
         "license_name": "CC BY-SA 4.0 (the archive's compilation; the orders are public records)",
         "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-        "credit_line": "Source: BetaNYC's archive of New York City mayoral executive orders, from PDFs published by the New York City Office of the Mayor."
+        "credit_line": "Source: New York City mayoral executive orders, PDFs published by the New York City Office of the Mayor, collected by BetaNYC."
       },
       "report_errors": {
         "upstream_url": "https://github.com/BetaNYC/nyc-executive-orders/issues",
@@ -282,7 +282,7 @@
         "get_executive_order"
       ],
       "caveats": [
-        "Not legal advice, and not the City's official record. Check the PDF before quoting an order.",
+        "Not legal advice. This is BetaNYC's copy of the City's orders. Check the PDF before quoting one.",
         "Each answer gives the archive's quality label for the text: clean, minor-noise or needs-review.",
         "Numbers restart with each mayor, so an order is named by its number, year and mayor, or by the archive's ID, such as 2026-EO-015.",
         "The date about_data reports is when BetaNYC last copied the archive into this server. Each answer also gives the date of the newest order in the copy."

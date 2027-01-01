@@ -504,7 +504,7 @@ export function page<T>(items: T[], offset: number, limit: number): { shown: T[]
 
 // ---------------------------------------------------------------- executive orders (issue #133)
 
-const ORDERS_COMPACT_FOOTER = "⚠️ Not legal advice. This is BetaNYC's archive, not the City's official record. Check the PDF.";
+const ORDERS_COMPACT_FOOTER = "⚠️ Not legal advice. This is BetaNYC's copy of the City's orders. Check the PDF.";
 const ORDERS_DETAIL =
   "collected the PDFs and read most of them with software, since they are scans, so words can be wrong; " +
   "moved scan stamps and letterhead marks out of the text; worked out the mayor from the year, and which order changed which from the orders' own words";
@@ -515,7 +515,7 @@ const ORDERS_DETAIL =
 function ordersAnswer(text: string) {
   const { source, newest, counts } = ordersInfo();
   const about =
-    `From BetaNYC's archive of mayoral executive orders, not the City's official record: ${source.repository}\n` +
+    `The City's own executive orders, collected by BetaNYC from the City's Government Publications Portal (https://a860-gpp.nyc.gov), the Mayor's Office pages on nyc.gov, and old nyc.gov pages saved by the Internet Archive. BetaNYC's copy: ${source.repository}\n` +
     `The newest order in this copy is dated ${newest ?? "unknown"}. Later orders are not here. The copy was made on ${source.copiedAt.slice(0, 10)} and holds ` +
     `${counts.eo} orders from 1974 on and ${counts.eo_pre1974} from before 1974.`;
   const line = provenance({
@@ -691,7 +691,7 @@ export const TOOLS = annotateTools([
   {
     name: "search_executive_orders",
     title: "Search the mayor's executive orders",
-    description: `Find New York City mayors' executive orders, from 1946 on, in BetaNYC's archive: by words, mayor, year, number, and regular or emergency. The law search does not include them. Numbers restart with each mayor, so every order a number fits is listed with its mayor and year. Each has an ID for get_executive_order. Never say an order is in force because no revocation is shown.`,
+    description: `Find New York City mayors' executive orders, from 1946 on, in City records BetaNYC collected: by words, mayor, year, number, and regular or emergency. The law search does not include them. Numbers restart with each mayor, so every order a number fits is listed with its mayor and year. Each has an ID for get_executive_order. Never say an order is in force because no revocation is shown.`,
     inputSchema: inputSchema(SHAPES.search_executive_orders),
   },
   {

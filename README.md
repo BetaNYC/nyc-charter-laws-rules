@@ -6,7 +6,7 @@ The single place to access, process, and query New York City's three primary leg
 - **The New York City Administrative Code**
 - **The Rules of the City of New York**
 
-It also searches and reads the **mayor's executive orders**, from [BetaNYC's own archive](https://github.com/BetaNYC/nyc-executive-orders). That archive is not the City's official record.
+It also searches and reads the **mayor's executive orders**, which are the City's own records. BetaNYC [collected them](https://github.com/BetaNYC/nyc-executive-orders) from the City's [Government Publications Portal](https://a860-gpp.nyc.gov/), the Mayor's Office pages on nyc.gov, and old nyc.gov pages saved by the Internet Archive.
 
 This repo includes:
 - A **[MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server** so AI assistants can query the documents directly

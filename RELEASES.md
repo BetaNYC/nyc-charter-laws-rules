@@ -94,7 +94,7 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 
 ---
 
-## v0.11.0 — Unreleased
+## v0.11.0 — 2027-01-01
 
 - **Mayors' executive orders** (#133). Two new tools, `search_executive_orders` and `get_executive_order`, answer from
   BetaNYC's archive, [nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders): 2,365 orders from 1974 on
