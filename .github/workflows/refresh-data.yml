@@ -179,9 +179,17 @@ jobs:
         # main: data/index/json/executive_orders.json. Rewritten only when an order changed, and then
         # committed and released like new law text. continue-on-error, so a bad copy never holds back
         # the law text: the old orders stay and a later step turns the run red.
+        # Its tests read the real orders, so they run here first: a new order that breaks one puts the
+        # old copy back, and the full test run below still passes for the law text.
         id: orders
         continue-on-error: true
-        run: npm run fetch-orders
+        run: |
+          npm run fetch-orders
+          npm run build
+          if ! node --test test/orders.test.js; then
+            git checkout -- data/index/json/executive_orders.json
+            exit 1
+          fi
 
       - name: Copy the pictures for the website
         # The picture description page (/describe-pictures/, issue #87) shows the pictures the
@@ -432,7 +440,7 @@ jobs:
       - name: Fail if the executive orders could not be copied
         if: ${{ !cancelled() && steps.orders.outcome == 'failure' }}
         run: |
-          echo "::error::npm run fetch-orders failed, so the executive orders were not updated. See the 'Copy the executive orders' step." >&2
+          echo "::error::The new executive orders could not be copied or failed their tests, so the old ones stay. See the 'Copy the executive orders' step." >&2
           exit 1
 
       - name: Fail if the pictures could not be copied

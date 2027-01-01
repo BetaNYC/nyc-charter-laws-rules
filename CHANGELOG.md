@@ -11,7 +11,7 @@ This file is machine-generated and covers corpus data only. Package release hist
 
 ## 2027-01-01
 
-**Index built:** 2027-01-01T13:23:18.053Z  
+**Index built:** 2027-01-01T15:56:14.305Z  
 **Status:** ⬆️ **Updated**
 
 | Corpus | Current through | Sections | Changed |
@@ -19,11 +19,11 @@ This file is machine-generated and covers corpus data only. Package release hist
 | NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 | — |
 | NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 | — |
 | Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 | — |
-| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-07-14 | 3,269 | ✅ Yes |
+| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-12-31 | 3,343 | ✅ Yes |
 
 **What changed:**
 
-- **Mayoral executive orders (counts orders, not sections):** not here before → Newest order in BetaNYC's archive: 2026-07-14
+- **Mayoral executive orders (counts orders, not sections):** not here before → Newest order in BetaNYC's archive: 2026-12-31
 
 ---
 

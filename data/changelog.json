@@ -2,7 +2,7 @@
   "entries": [
     {
       "date": "2027-01-01",
-      "indexBuiltAt": "2027-01-01T13:23:18.053Z",
+      "indexBuiltAt": "2027-01-01T15:56:14.305Z",
       "changed": true,
       "corpora": {
         "charter": {
@@ -31,9 +31,9 @@
         },
         "executive_orders": {
           "label": "Mayoral executive orders (counts orders, not sections)",
-          "currentThrough": "Newest order in BetaNYC's archive: 2026-07-14",
-          "sectionCount": 3269,
-          "indexedAt": "2027-01-01T13:23:18.053Z",
+          "currentThrough": "Newest order in BetaNYC's archive: 2026-12-31",
+          "sectionCount": 3343,
+          "indexedAt": "2027-01-01T15:56:14.305Z",
           "previousThrough": null,
           "changed": true
         }

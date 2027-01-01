@@ -223,7 +223,7 @@ export function orderLinks(o: Order): { to: OrderLink[]; by: OrderLink[] } {
 
 /**
  * The archive matched it and lists it as revoking the order, not part of it. That is the archive's
- * reading, not a fact: Executive Order 49 of 2025 "revoked, except" two sections is listed this way.
+ * reading, not a fact: a later order can keep some parts.
  */
 export const revokes = (l: OrderLink) => l.matched && !l.partial && l.verb !== "amended";
 

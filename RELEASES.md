@@ -97,7 +97,7 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 ## v0.11.0 — Unreleased
 
 - **Mayors' executive orders** (#133). Two new tools, `search_executive_orders` and `get_executive_order`, answer from
-  BetaNYC's archive, [nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders): 2,291 orders from 1974 on
+  BetaNYC's archive, [nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders): 2,365 orders from 1974 on
   and 978 from before 1974. The law search does not include them, and its answers are unchanged.
 - `npm run fetch-orders` copies the archive's three files at one commit into `data/index/json/executive_orders.json`
   (11 MB, about 2 MB of the download). The daily refresh runs it, and a changed copy is released like new law text.

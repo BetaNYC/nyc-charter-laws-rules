@@ -120,9 +120,10 @@ test("a revocation the archive lists is never called complete: every one points 
     assert.match(line, /A later order can keep some parts, so read /, l.to);
     assert.ok(line.includes(l.from), `${l.to} names ${l.from}`);
   }
-  // Order 49 of 2025 keeps sections 13 and 15 of Order 46; the archive lists the whole order as revoked.
-  const list = await find({ number: "46", mayor: "Adams", year: 2025, type: "regular" });
-  assert.match(list, /A later order can keep some parts, so read 2025-EO-049 /, "search says it too");
+  const list = await find({ number: "306", mayor: "Bloomberg", year: 2013, type: "regular" });
+  assert.match(list, /A later order can keep some parts, so read 2022-EO-003 /, "search says it too");
+  // Order 49 of 2025 keeps sections 13 and 15 of Order 46, so the archive lists it as revoked in part.
+  assert.match(await get("2025-EO-046"), /^- revoked in part: Executive Order 49 of 2025/m);
   // No answer says in its own words that an order ended.
   for (const o of data.orders.filter((_, i) => i % 40 === 0)) {
     const t = await get(o.id, { max_chars: 1000 });

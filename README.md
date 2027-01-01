@@ -1078,7 +1078,7 @@ The block below is stamped automatically with the most recent rebuild every time
 | NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 |
 | NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 |
 | Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 |
-| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-07-14 | 3,269 |
+| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-12-31 | 3,343 |
 <!-- LATEST_INDEX_UPDATE:END -->
 
 ### Release history
