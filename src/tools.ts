@@ -26,7 +26,6 @@ import {
 } from "./corpus.js";
 import {
   archivePdf,
-  endsIt,
   listOrders,
   opening,
   orderById,
@@ -34,6 +33,7 @@ import {
   orderName,
   ordersInfo,
   pointNumbers,
+  revokes,
   searchOrders,
   sourcePdf,
   SWEEP_ID,
@@ -510,7 +510,8 @@ const ORDERS_DETAIL =
   "moved scan stamps and letterhead marks out of the text; worked out the mayor from the year, and which order changed which from the orders' own words";
 
 // Like the law answers, every orders answer ends with its source and a disclaimer. The one-line
-// disclaimer names the PDF, not the publisher of the Charter, Code and Rules.
+// disclaimer names the PDF. It is the only one here in every footer mode: FOOTER is about American
+// Legal Publishing's text, which these are not.
 function ordersAnswer(text: string) {
   const { source, newest, counts } = ordersInfo();
   const about =
@@ -525,7 +526,7 @@ function ordersAnswer(text: string) {
     asOf: source.copiedAt,
     changedByBetanyc: { kind: "modified-by-betanyc", detail: ORDERS_DETAIL },
   }).text;
-  return { content: [{ type: "text" as const, text: `${text}\n\n${about}\n${line}\n\n${footerMode === "full" ? FOOTER : ORDERS_COMPACT_FOOTER}` }] };
+  return { content: [{ type: "text" as const, text: `${text}\n\n${about}\n${line}\n\n${ORDERS_COMPACT_FOOTER}` }] };
 }
 
 const signedText = (o: Order) => (o.signed ? `signed ${o.signed}` : `signing date not known, filed under ${o.year}`);
@@ -544,22 +545,23 @@ const linked = (id: string) => {
   return o ? `${orderName(o)}, Mayor ${o.mayor}, ${signedText(o)} [${o.id}]` : id;
 };
 
-// Never "in force" from silence: an empty in_effect, or no revoking order in the list, is "not known".
+// Only what the archive lists or an order's text says. Never "in force" from silence, and never that
+// a listed revocation covers the whole order: a later order can keep some parts.
 function inEffectLine(o: Order, by: OrderLink[]): string {
-  const ended = by.filter(endsIt);
-  const who = ended.map((l) => `${linkWord(l)} by ${linked(l.from)}`).join("; ");
-  const maybe = by.some((l) => !l.matched && !l.partial && l.verb !== "amended");
-  if (o.inEffect === false) return `In effect: no, the archive says.${who ? ` It was ${who}.` : ""}`;
-  if (o.inEffect === true) return "In effect: yes, the archive says, as of this copy. Check for later orders.";
-  if (who) return `In effect: probably not. The archive has not marked it, but lists it as ${who}. Read that order to check.`;
+  const ids = new Set(by.filter(revokes).map((l) => l.from));
+  const lines: string[] = [];
+  if (o.inEffect === false) lines.push("the archive marks this order as not in effect.");
+  if (o.inEffect === true) lines.push("the archive marks this order as in effect, as of this copy. Check for later orders.");
+  if (ids.size) {
+    lines.push(`the archive lists this order as ${by.filter(revokes).map((l) => `${l.verb} by ${linked(l.from)}`).join("; ")}. A later order can keep some parts, so read ${[...ids].join(" and ")} before you say what is still in effect.`);
+  }
   if (sweptAway(o)) {
-    return `In effect: probably not. The archive has not marked it, but ${linked(SWEEP_ID)} revoked all executive orders issued on or after September 26, 2024 and in effect on December 31, 2025. A later order may have brought it back.`;
+    lines.push(`${linked(SWEEP_ID)} says it revokes the executive orders issued on or after September 26, 2024 and in effect on December 31, 2025, without naming them. This order was signed in that time. A later order can bring back some parts, so read ${SWEEP_ID} and later orders.`);
   }
-  if (o.emergency) {
-    return "In effect: not known. The archive does not track when an emergency order ended. Emergency orders usually last a short time, and later orders often extend them. Do not say it is in force.";
-  }
-  if (maybe) return "In effect: not known. The archive does not say, but a later order may have ended this one: see the later orders listed here.";
-  return "In effect: not known. The archive does not say, and it found no later order that ends all of this one. That does not mean it is still in force.";
+  if (lines.length) return `In effect: ${lines.join(" Also, ")}`;
+  if (o.emergency) return "In effect: not known. The archive does not track how long an emergency order lasts, and later orders often extend them. Do not say it is in force.";
+  if (by.some((l) => l.verb !== "amended")) return "In effect: not known. The archive does not say. It lists a later order that may revoke some or all of this one: see the later orders listed here, and read them.";
+  return "In effect: not known. The archive does not say, and it lists no later order that revokes this one. That does not mean it is still in force.";
 }
 
 function linkLines(o: Order): string {
@@ -567,9 +569,9 @@ function linkLines(o: Order): string {
   const lines = (rows: OrderLink[], id: (l: OrderLink) => string) =>
     rows.map((l) => `- ${linkWord(l)}: ${linked(id(l))}${l.matched ? "" : " (not confirmed)"}`).join("\n");
   return [
-    to.length ? `Orders this one says it changed:\n${lines(to, (l) => l.to)}` : "Orders this one says it changed: none found.",
-    by.length ? `Later orders that say they changed this one:\n${lines(by, (l) => l.from)}` : "Later orders that say they changed this one: none found. The list can miss some.",
-    `BetaNYC's software found these links in the orders' words. Read both orders to check.${[...to, ...by].some((l) => !l.matched) ? ' "Not confirmed" means it could not match the words to an order in its list.' : ""}`,
+    to.length ? `Orders the archive lists this one as changing:\n${lines(to, (l) => l.to)}` : "Orders the archive lists this one as changing: none found.",
+    by.length ? `Later orders the archive lists as changing this one:\n${lines(by, (l) => l.from)}` : "Later orders the archive lists as changing this one: none found. The list can miss some.",
+    `BetaNYC's software found these links in the orders' words. An order that revokes another can keep some parts of it, so read the later order.${[...to, ...by].some((l) => !l.matched) ? ' "Not confirmed" means it could not match the words to an order in its list.' : ""}`,
   ].join("\n");
 }
 
@@ -579,6 +581,7 @@ const QUALITY: Record<string, string> = {
   "needs-review": "the text may have errors or missing pages",
 };
 function qualityLine(o: Order): string {
+  if (!o.text.trim()) return "The archive has no text for this order. Read the PDF.";
   const read = o.textSource === "born-digital" ? "Text copied from the PDF." : "Text read from a scan by software.";
   return `${read} The archive's quality label: ${o.quality}${QUALITY[o.quality] ? ` (${QUALITY[o.quality]})` : ""}. Check the PDF before you quote it.`;
 }
@@ -705,9 +708,11 @@ export const TOOLS = annotateTools([
 // #46). toolError (shared module 1.5.2) drops only real stack-frame lines ("    at f (x.js:1:2)")
 // from the message, keeps every other line, and caps it at 1,000 characters. It does not shorten
 // a value the caller sent: callers cut those with echo() first.
-function failed(message: string) {
+// An order tool's error carries the orders' disclaimer, not American Legal Publishing's.
+function failed(message: string, tool = "") {
   const r = toolError(message);
-  return { ...r, content: [{ type: "text" as const, text: withFooter(r.content[0].text) }] };
+  const text = r.content[0].text;
+  return { ...r, content: [{ type: "text" as const, text: /_executive_orders?$/.test(tool) ? `${text}\n\n${ORDERS_COMPACT_FOOTER}` : withFooter(text) }] };
 }
 
 export async function callTool(name: string, args: unknown) {
@@ -966,7 +971,7 @@ export async function callTool(name: string, args: unknown) {
         const { query, limit, offset, ...filter } = parseArgs("search_executive_orders", SHAPES.search_executive_orders, args);
         const words = query !== undefined && !isEmptyQuery(query) ? query : null;
         if (words === null && Object.values(filter).every((v) => v === undefined)) {
-          return failed("search_executive_orders needs something to look for: words in 'query', or a mayor, year, number or type.");
+          return failed("search_executive_orders needs something to look for: words in 'query', or a mayor, year, number or type.", name);
         }
         const from = offset ?? 0;
         const max = limit ?? 10;
@@ -983,14 +988,14 @@ export async function callTool(name: string, args: unknown) {
           const passage = !hit ? null
             : hit.sentence >= 0 ? `${hit.sentence ? "…" : ""}${snippet(hit.text.slice(hit.sentence), [])}`
             : snippet(hit.text, found!.patterns);
-          return [orderLine(o), orderTitle(o), passage, inEffectLine(o, by).replace(/^(In effect: not known\.).*/, "$1"), `Text quality: ${o.quality}. PDF: ${sourcePdf(o) ?? archivePdf(o) ?? "no link"}`].filter(Boolean).join("\n");
+          return [orderLine(o), orderTitle(o), passage, inEffectLine(o, by).replace(/^(In effect: not known\.).*/, "$1"), `${o.text.trim() ? `Text quality: ${o.quality}` : "The archive has no text for this order"}. PDF: ${sourcePdf(o) ?? archivePdf(o) ?? "no link"}`].filter(Boolean).join("\n");
         }).join("\n\n---\n\n");
         const end = from + shown.length;
         const more = end < all.length ? ` Call again with offset ${end} for the next ones.` : "";
         // The word fallback (issue #30) counts every order with any one word: say how many have them all.
         const loose = found && found.mode !== "phrase"
-          ? `No order has those exact words together. ${found.allTermTotal} ${found.allTermTotal === 1 ? "has" : "have"} every one of these words: ${echo(found.terms.join(", "))}. ${found.total - found.allTermTotal} more have only some. ` +
-            "Orders with every word in one sentence come first. This matches words, not meaning, so read an order before you say what it did."
+          ? `No order has those exact words together. ${found.allTermTotal} ${found.allTermTotal === 1 ? "order has" : "orders have"} ${found.terms.length === 1 ? "this word" : "every one of these words"}: ${echo(found.terms.join(", "))}.${found.total > found.allTermTotal ? ` ${found.total - found.allTermTotal} more have only some.` : ""} ` +
+            (found.terms.length > 1 ? "Orders with every word in one sentence come first. " : "") + "This matches words, not meaning, so read an order before you say what it did."
           : `${all.length === 1 ? "1 order matches" : `${all.length} orders match`} ${asked}.`;
         const count = shown.length === 0
           ? `Nothing at offset ${from}: there are ${all.length} in all. Call again with a smaller offset.`
@@ -1023,7 +1028,7 @@ export async function callTool(name: string, args: unknown) {
             [orderLine(o), orderTitle(o), inEffectLine(o, orderLinks(o).by), qualityLine(o), pdfLines(o)].join("\n"),
             linkLines(o),
             line,
-            `Full text:\n\n${part}`,
+            o.text.trim() ? `Full text:\n\n${part}` : "Full text: none in the archive. Read the PDF.",
           ].filter(Boolean).join("\n\n"),
         );
       }
@@ -1032,6 +1037,6 @@ export async function callTool(name: string, args: unknown) {
         return failed(`There is no tool named '${echo(name)}'. Available tools: ${TOOLS.map((t) => t.name).join(", ")}.`);
     }
   } catch (err) {
-    return failed(err instanceof Error ? err.message : String(err));
+    return failed(err instanceof Error ? err.message : String(err), TOOLS.some((t) => t.name === name) ? name : "");
   }
 }

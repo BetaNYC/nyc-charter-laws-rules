@@ -127,11 +127,16 @@ function findMayor(name: string): string {
   return found;
 }
 
-/** "No. 15", "EO 15" and "15" are "15"; "1.37" and "10B" stay. Throws when there is no number in it. */
-function readNumber(text: string): string {
-  const m = /(\d+(?:\.\d+)?[A-Za-z]?)\s*$/.exec(text.trim());
+/**
+ * "No. 15", "EO 15" and "15" are number 15; "1.37" and "10B" stay. "15 of 2026" is also its year,
+ * and "2026-EO-015" is that one order. Throws when there is no number in it.
+ */
+function readNumber(text: string): { number?: string; year?: number; id?: string } {
+  const t = text.trim();
+  if (/^\d{4}-[A-Za-z]+-\S+$/.test(t)) return { id: key(t) };
+  const m = /^\D*?(\d+(?:\.\d+)?[A-Za-z]?)(?:\s*(?:,|\(|\bof\b|\s)\s*(\d{4})\)?)?$/i.exec(t);
   if (!m) throw new Error("'number' must be an order's number, such as '15', '1.37' or '10B'.");
-  return key(m[1]);
+  return { number: key(m[1]), ...(m[2] ? { year: Number(m[2]) } : {}) };
 }
 
 // Newest first. An order with no date goes after the dated ones of its year.
@@ -139,12 +144,14 @@ const newestFirst = (a: Order, b: Order) => b.year - a.year || (b.signed ?? "").
 
 function filtered(f: OrderFilter): Entry[] {
   const mayor = f.mayor === undefined ? undefined : findMayor(f.mayor);
-  const number = f.number === undefined ? undefined : readNumber(f.number);
+  const asked = f.number === undefined ? {} : readNumber(f.number);
   return load().entries.filter(
     ({ order: o }) =>
       (mayor === undefined || o.mayor === mayor) &&
       (f.year === undefined || o.year === f.year) &&
-      (number === undefined || (o.number !== null && key(o.number) === number)) &&
+      (asked.id === undefined || key(o.id) === asked.id) &&
+      (asked.year === undefined || o.year === asked.year) &&
+      (asked.number === undefined || (o.number !== null && key(o.number) === asked.number)) &&
       (f.type === undefined || o.emergency === (f.type === "emergency")),
   );
 }
@@ -179,7 +186,9 @@ export interface OrderHits extends Omit<SearchOutcome<Entry>, "results"> {
 }
 
 /**
- * The orders that hold the words, best first, with the law search's own matching and ranking. In the
+ * The orders that hold the words, best first, with the law search's own matching and ranking. When the
+ * words as typed are in no order, "executive order" and small words come out and the rest are matched
+ * one by one, never as a phrase again: "executive order on housing" is about housing, not "on housing". In the
  * word fallback, an order with every word in one sentence comes before the rest, and two of them side
  * by side ("Mayor's Office") before that: nearly every order has "office", "mayor" and "established".
  */
@@ -189,7 +198,7 @@ export function searchOrders(query: string, f: OrderFilter): OrderHits {
   const asTyped = searchLists(words, list, Infinity, termPattern);
   if (asTyped.mode === "phrase") return { ...asTyped, results: asTyped.results.map((e) => ({ ...e, sentence: -1 })) };
   const rest = words.replace(NOISE, " ");
-  const found = queryTerms(rest).length ? searchLists(rest, list, Infinity, termPattern) : asTyped;
+  const found = queryTerms(rest).length ? searchLists(rest, list, Infinity, termPattern, false) : asTyped;
   const ranked = found.results.map((e) => ({ e, ...bestSentence(e.text, found.patterns) })).sort((a, b) => a.rank - b.rank);
   return { ...found, results: ranked.map(({ e, at }) => ({ ...e, sentence: at })) };
 }
@@ -201,8 +210,9 @@ export function orderById(id: string): Order | undefined {
 /** Orders numbered under the one asked for: 1.1, 1.2, … for "1". Each extends or changes an emergency order. */
 export function pointNumbers(f: OrderFilter): Order[] {
   if (f.number === undefined) return [];
-  const prefix = `${readNumber(f.number)}.`;
-  return listOrders({ ...f, number: undefined }).filter((o) => o.number?.startsWith(prefix));
+  const { number, year } = readNumber(f.number);
+  if (number === undefined) return [];
+  return listOrders({ ...f, number: undefined }).filter((o) => o.number?.startsWith(`${number}.`) && (year === undefined || o.year === year));
 }
 
 /** What this order says it did to others, and what others say they did to it. */
@@ -211,8 +221,11 @@ export function orderLinks(o: Order): { to: OrderLink[]; by: OrderLink[] } {
   return { to: links.filter((l) => l.from === o.id), by: links.filter((l) => l.to === o.id) };
 }
 
-/** A later order the archive matched, that says it ended this whole order. */
-export const endsIt = (l: OrderLink) => l.matched && !l.partial && l.verb !== "amended";
+/**
+ * The archive matched it and lists it as revoking the order, not part of it. That is the archive's
+ * reading, not a fact: Executive Order 49 of 2025 "revoked, except" two sections is listed this way.
+ */
+export const revokes = (l: OrderLink) => l.matched && !l.partial && l.verb !== "amended";
 
 /**
  * True for a regular order that Executive Order 1 of 2026 revoked without naming it: "All Executive

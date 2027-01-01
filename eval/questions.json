@@ -112,7 +112,7 @@
     {
       "id": "Q20",
       "q": "Is Mayor Bloomberg's order that set up the Mayor's Office of Data Analytics still in effect?",
-      "steps": [{"tool": "search_executive_orders", "args": {"query": "Mayor's Office of Data Analytics", "mayor": "Bloomberg"}, "check": {"contains_all": ["[2013-EO-306]"]}}, {"tool": "get_executive_order", "args": {"id": "2013-EO-306"}, "check": {"contains_all": ["In effect: ", "revoked by Executive Order 3 of 2022, Mayor Adams"]}}]
+      "steps": [{"tool": "search_executive_orders", "args": {"query": "Mayor's Office of Data Analytics", "mayor": "Bloomberg"}, "check": {"contains_all": ["[2013-EO-306]"]}}, {"tool": "get_executive_order", "args": {"id": "2013-EO-306"}, "check": {"contains_all": ["In effect: ", "revoked by Executive Order 3 of 2022, Mayor Adams", "A later order can keep some parts"]}}]
     }
   ]
 }

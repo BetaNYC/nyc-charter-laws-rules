@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { callTool } from "../dist/tools.js";
+import { callTool, resetFooterState } from "../dist/tools.js";
 import { opening, usefulTitle } from "../dist/orders.js";
 import { buildOrders, checkNotShrunk, fetchOrders } from "../scripts/fetch-orders.js";
 import { ordersMoves } from "../scripts/auto-release.js";
@@ -84,9 +84,9 @@ test("pages cover every match once", async () => {
 
 test("a revoked order: not called in force, and the order that revoked it is named", async () => {
   const t = await get("2013-EO-306");
-  assert.match(t, /^In effect: (no, the archive says|probably not)\b.*revoked by Executive Order 3 of 2022, Mayor Adams/m);
+  assert.match(t, /^In effect: .*the archive lists this order as revoked by Executive Order 3 of 2022, Mayor Adams.* A later order can keep some parts, so read 2022-EO-003 /m);
   assert.match(t, /^- revoked: Executive Order 3 of 2022, Mayor Adams, signed 2022-01-19 \[2022-EO-003\]$/m);
-  assert.match(await get("2022-EO-003"), /Orders this one says it changed:\n(?:- .*\n)*- revoked: Executive Order 306 of 2013/);
+  assert.match(await get("2022-EO-003"), /Orders the archive lists this one as changing:\n(?:- .*\n)*- revoked: Executive Order 306 of 2013/);
 });
 
 test("an order with an empty in_effect is never called in force", async () => {
@@ -104,10 +104,30 @@ test("an order with an empty in_effect is never called in force", async () => {
 test("orders that Executive Order 1 of 2026 revoked without naming them say so; emergency and earlier ones do not", async () => {
   const sweep = data.orders.find((o) => o.id === "2026-EO-001");
   assert.match(sweep.text, /All Executive Orders issued on or after September 26, 2024,\s+and in effect on\s+December 3 ?[1I], 2025, are hereby revoked/);
-  assert.match(await get("2025-EO-051"), /^In effect: (?:no|probably not)\b.*Executive Order 1 of 2026/m);
-  const before = data.orders.find((o) => o.year === 2024 && !o.emergency && o.signed < "2024-09-26");
+  assert.match(await get("2025-EO-051"), /^In effect: .*Executive Order 1 of 2026.* says it revokes /m);
+  const earlier = data.orders.find((o) => o.year === 2024 && !o.emergency && o.signed < "2024-09-26");
   const emergency = data.orders.find((o) => o.year === 2025 && o.emergency);
-  for (const o of [before, emergency]) assert.doesNotMatch(await get(o.id), /Executive Order 1 of 2026/, o.id);
+  for (const o of [earlier, emergency]) assert.doesNotMatch(await get(o.id), /Executive Order 1 of 2026/, o.id);
+});
+
+test("a revocation the archive lists is never called complete: every one points to the later order", async () => {
+  const revoked = data.links.filter((l) => l.matched && !l.partial && l.verb !== "amended");
+  assert.ok(revoked.length > 50);
+  for (const l of revoked) {
+    const t = await get(l.to, { max_chars: 1000 });
+    const line = /^In effect: .*$/m.exec(t)[0];
+    assert.match(line, /the archive lists this order as /, l.to);
+    assert.match(line, /A later order can keep some parts, so read /, l.to);
+    assert.ok(line.includes(l.from), `${l.to} names ${l.from}`);
+  }
+  // Order 49 of 2025 keeps sections 13 and 15 of Order 46; the archive lists the whole order as revoked.
+  const list = await find({ number: "46", mayor: "Adams", year: 2025, type: "regular" });
+  assert.match(list, /A later order can keep some parts, so read 2025-EO-049 /, "search says it too");
+  // No answer says in its own words that an order ended.
+  for (const o of data.orders.filter((_, i) => i % 40 === 0)) {
+    const t = await get(o.id, { max_chars: 1000 });
+    assert.doesNotMatch(t.slice(0, t.indexOf("Full text:")).replace(/It opens: .*/, ""), /\bended\b/, o.id);
+  }
 });
 
 // ---------------------------------------------------------------- old orders, poor scans, PDFs
@@ -162,6 +182,36 @@ test("'Which orders created a Mayor's Office?' finds orders that say 'establishe
   const t = await find({ query: "Which orders created a Mayor’s Office?" });
   for (const id of ["2019-EO-039", "1973-EO-081", "2021-EO-068"]) assert.ok(ids(t).includes(id), id);
   assert.match(t, /This matches words, not meaning/);
+});
+
+test("a question with small words is searched by its real words, and the answer says how it matched", async () => {
+  const t = await find({ query: "executive order on housing" });
+  const housing = data.orders.filter((o) => /(?<![\p{L}\p{N}])housing/iu.test(`${o.title ?? ""} ${o.text}`)).length;
+  assert.ok(housing > 100);
+  assert.match(t, new RegExp(`^No order has those exact words together\\. ${housing} orders have this word: housing\\.`));
+  assert.match(t, new RegExp(`offset 10 for the next`));
+});
+
+test("number takes '15 of 2026' and an ID, and finds that one order", async () => {
+  for (const number of ["15 of 2026", "Executive Order 15 of 2026", "No. 15 (2026)", "2026-EO-015", "2026-eo-15"]) {
+    assert.deepEqual(ids(await find({ number, type: "regular" })), ["2026-EO-015"], number);
+  }
+  assert.deepEqual(ids(await find({ number: "2026-EEO-1.10" })), ["2026-EEO-1.10"]);
+});
+
+test("American Legal Publishing's note is on no order answer, in either footer mode, errors included", async () => {
+  try {
+    for (const mode of ["full", "full-then-compact"]) {
+      resetFooterState({ NYC_CLR_FOOTER: mode });
+      for (const [tool, args] of [["search_executive_orders", { year: 2026 }], ["search_executive_orders", {}], ["search_executive_orders", { mayor: "Trump" }], ["get_executive_order", { id: "2026-EO-015", max_chars: 1000 }], ["get_executive_order", {}]]) {
+        const t = (await callTool(tool, args)).content[0].text;
+        assert.doesNotMatch(t, /amlegal|American Legal/i, `${mode} ${tool}`);
+        assert.match(t, /Not legal advice/);
+      }
+    }
+  } finally {
+    resetFooterState();
+  }
 });
 
 test("bad requests say what to fix, and the law search never returns an order", async () => {
@@ -251,11 +301,41 @@ test("fetch-orders: a newer archive is taken with no code change; the same one a
   }
 });
 
+test("fetch-orders refuses an order that lost its text, and fewer links; one that never had text stays", () => {
+  const copy = (texts, links = 2) => ({ counts: { eo: 2 }, orders: texts.map((text, i) => ({ id: `2008-EO-00${i}`, text })), links: Array(links).fill({}) });
+  assert.throws(() => checkNotShrunk(copy(["words", " \n"]), copy(["words", "words"])), /1 orders had text in the last copy and have none now: 2008-EO-001\..*--accept-loss/);
+  assert.throws(() => checkNotShrunk(copy(["words", "words"], 1), copy(["words", "words"])), /has 1 links and the last copy had 2/);
+  checkNotShrunk(copy(["words", ""]), copy(["words", ""]));
+  checkNotShrunk(copy(["", "words"], 3), null);
+  // The real copy with every 2008 text blanked, as the review did.
+  const blanked = { ...data, orders: data.orders.map((o) => (o.year === 2008 ? { ...o, text: "" } : o)) };
+  assert.throws(() => checkNotShrunk(blanked, data), /orders had text in the last copy/);
+});
+
+test("an order with no text in the archive says so", () => {
+  const dir = mkdtempSync(join(tmpdir(), "no-text-"));
+  try {
+    writeFileSync(join(dir, "versions.json"), "{}");
+    const copy = { ...data, links: [], orders: [{ ...data.orders.find((o) => o.id === "2026-EO-015"), text: "", quality: "clean" }] };
+    writeFileSync(join(dir, "executive_orders.json"), JSON.stringify(copy));
+    const code = `const { callTool } = await import(${JSON.stringify(new URL("dist/tools.js", ROOT).href)});
+      console.log(JSON.stringify([await callTool("get_executive_order", { id: "2026-EO-015" }), await callTool("search_executive_orders", { year: 2026 })]));`;
+    const [one, list] = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, NYC_LAWS_INDEX_DIR: dir }, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
+    assert.match(one.content[0].text, /The archive has no text for this order\. Read the PDF\./);
+    assert.match(one.content[0].text, /Full text: none in the archive/);
+    assert.doesNotMatch(one.content[0].text, /quality label/);
+    assert.match(list.content[0].text, /The archive has no text for this order\. PDF: /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("fetch-orders refuses a broken or shrunken archive", () => {
   const build = (r) => () => buildOrders(archive([r]));
   assert.throws(build(record("2030-EO-001", { mayor: "" })), /no mayor/);
   assert.throws(build(record("2030-EO-001", { in_effect: "maybe" })), /in_effect/);
   assert.throws(build(record("2030-EO-001", { source_pdf_url: "javascript:alert(1)" })), /not a web link/);
+  for (const bad of ["https://[bad", "http://", "https://exa mple.org/a.pdf"]) assert.throws(build(record("2030-EO-001", { source_pdf_url: bad })), /not a web link/, bad);
   assert.throws(build(record("2030-EO-002")), /2030-EO-001 is not an order/);
   assert.throws(() => buildOrders(archive([record("2030-EO-001"), record("2030-EO-001")])), /same eo_id/);
   assert.throws(() => checkNotShrunk({ counts: { eo: 94 } }, { counts: { eo: 100 } }), /has 94 orders and the last copy had 100/);

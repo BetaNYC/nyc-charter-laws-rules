@@ -233,7 +233,7 @@ Find mayors' executive orders, from 1946 on, in BetaNYC's archive (issue #133). 
 | `query` | string | no | Words or a phrase. Leave it out to list orders, newest first |
 | `mayor` | string | no | Last name, such as `Mamdani` or `de Blasio` |
 | `year` | integer | no | Year signed |
-| `number` | string | no | The order's number as text: `15`, `1.37`, `10B` |
+| `number` | string | no | The order's number as text: `15`, `1.37`, `10B`. `15 of 2026` and an ID work too |
 | `type` | string | no | `regular` or `emergency` (default: both) |
 | `limit` | integer | no | Max orders (default 10, max 50) |
 | `offset` | integer | no | How many to skip, for the next page |
@@ -247,7 +247,7 @@ search_executive_orders(number="15", type="regular")
 ```
 
 - **Numbers restart with each mayor.** Every order that fits a number is listed with its mayor and year.
-- **Words** are matched and ranked as in `search`, with three differences. "Created" and "established" find each other. The words "executive order" are dropped when the whole phrase finds nothing. An order with all the words in one sentence comes first.
+- **Words** are matched and ranked as in `search`, with three differences. "Created" and "established" find each other. When the whole phrase finds nothing, "executive order" and small words such as "on" are dropped, and the other words are matched one by one. An order with all the words in one sentence comes first.
 - **No useful title.** Many orders have no title in the archive, or only the letterhead or the number. The answer then shows the order's first words.
 
 ### `get_executive_order`
@@ -265,7 +265,7 @@ Each answer gives:
 - **The source PDF**, and BetaNYC's copy of it. An order from before 1974 is a few pages of a bound volume.
 - **The archive's text-quality label**, and whether software read the text from a scan.
 - **What it revoked or amended, and what did that to it**, from the archive's `supersession.json`. A link the archive could not match to an order says so.
-- **Whether it is in effect.** When the archive does not know, the answer says so. It never calls an order in force because no revocation was found. When the archive's own field is empty but it lists a later order that revoked this one, the answer says "probably not" and names that order. It says the same for orders signed from September 26, 2024 to December 31, 2025: Executive Order 1 of 2026 revoked those without naming them, so the archive's list does not show it.
+- **Whether it is in effect.** When the archive does not know, the answer says so. It never calls an order in force because no revocation was found. When the archive lists a later order as revoking this one, the answer says so, gives that order's ID, and says that a later order can keep some parts. It never says an order is fully revoked. Executive Order 1 of 2026 says it revokes the orders issued on or after September 26, 2024 and in effect on December 31, 2025, without naming them. The archive's list does not show that, so the answer adds it for regular orders signed in that time. Emergency orders do not get that note: section 2 of the same order leaves them alone.
 
 Every answer also gives the date of the newest order in the copy and the date the copy was made.
 
@@ -596,7 +596,7 @@ AML publishes updated ZIPs as new local laws and rules are adopted. Re-run `npm 
 `npm run fetch-orders` copies three files from [BetaNYC/nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders) at one commit: `corpus/eo.json`, `corpus/eo_pre1974.json` and `corpus/supersession.json`. It writes `data/index/json/executive_orders.json`, which records that commit. `--ref` takes another branch or commit, and `--repo` a local clone.
 
 - **Left out:** the PDFs, and the archive's second copy of each text (`full_text_raw`). That makes 22 MB into 11 MB, or about 2 MB of the package download.
-- **Checked first:** each record's shape, no repeated ID, every link's orders, and no more than 5% fewer orders than the last copy. If a check fails, the old copy stays.
+- **Checked first:** each record's shape, no repeated ID, and every link's orders. Then it is compared with the last copy: no more than 5% fewer orders, no order that lost its text, and no fewer links. If a check fails, the old copy stays. When the archive is right to drop something, run it with `--accept-loss` and commit the file.
 - **Daily:** the Refresh Data workflow runs it. The file changes only when an order or a link did, and then it is committed and released like new law text. A failed copy turns the run red but does not hold back the law text.
 
 ### What the index holds

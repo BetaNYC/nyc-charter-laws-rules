@@ -3,6 +3,7 @@
 //
 //   npm run fetch-orders                       main, from GitHub
 //   npm run fetch-orders -- --repo DIR|URL --ref REF
+//   npm run fetch-orders -- --accept-loss     take a copy with fewer orders, texts or links, once checked
 //
 // The archive, https://github.com/BetaNYC/nyc-executive-orders, publishes three files this reads:
 // corpus/eo.json (1974 on), corpus/eo_pre1974.json and corpus/supersession.json. They are read at
@@ -24,7 +25,18 @@ export const FILES = ["eo", "eo_pre1974", "supersession"];
 /** A file with fewer than this share of the last copy's orders is refused: a broken build, not a correction. */
 export const MIN_COUNT_RATIO = 0.95;
 
+const ACCEPT = "Check the archive. If the loss is right, run npm run fetch-orders -- --accept-loss and commit the file";
+
 const textOrNull = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+// The server reads the host with new URL() in every answer, so an address it cannot read must stop here.
+function isWebLink(v) {
+  try {
+    return typeof v === "string" && !/\s/.test(v) && ["http:", "https:"].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+}
 
 function order(r, file) {
   const bad = (why) => new Error(`${file}.json: ${r?.eo_id ?? "a record with no eo_id"}: ${why}`);
@@ -36,7 +48,7 @@ function order(r, file) {
   if (!textOrNull(r.text_quality)) throw bad("no text_quality");
   if (![true, false, null].includes(r.in_effect)) throw bad("in_effect is not true, false or null");
   if (r.date_signed !== null && !/^\d{4}-\d{2}-\d{2}$/.test(r.date_signed)) throw bad("date_signed is not a date");
-  if (r.source_pdf_url !== null && !/^https?:\/\/[^\s]+$/.test(r.source_pdf_url)) throw bad("source_pdf_url is not a web link");
+  if (r.source_pdf_url !== null && !isWebLink(r.source_pdf_url)) throw bad("source_pdf_url is not a web link");
   return {
     id: r.eo_id,
     number: textOrNull(r.number),
@@ -78,13 +90,18 @@ export function buildOrders({ eo, eo_pre1974, supersession }) {
   return { counts, newest, links, orders };
 }
 
-/** Throws when `next` has lost orders the last copy had, past MIN_COUNT_RATIO. */
+/** Throws when `next` has lost orders (past MIN_COUNT_RATIO), any order's text, or links the last copy had. */
 export function checkNotShrunk(next, prior) {
   for (const [file, n] of Object.entries(prior?.counts ?? {})) {
     if ((next.counts[file] ?? 0) < n * MIN_COUNT_RATIO) {
-      throw new Error(`${file}.json has ${next.counts[file] ?? 0} orders and the last copy had ${n}. Check the archive before taking it`);
+      throw new Error(`${file}.json has ${next.counts[file] ?? 0} orders and the last copy had ${n}. ${ACCEPT}`);
     }
   }
+  const had = new Set((prior?.orders ?? []).filter((o) => o.text.trim()).map((o) => o.id));
+  const blank = (next.orders ?? []).filter((o) => !o.text.trim() && had.has(o.id)).map((o) => o.id);
+  if (blank.length) throw new Error(`${blank.length} orders had text in the last copy and have none now: ${blank.slice(0, 5).join(", ")}. ${ACCEPT}`);
+  const links = [prior?.links?.length ?? 0, next.links?.length ?? 0];
+  if (links[1] < links[0]) throw new Error(`supersession.json has ${links[1]} links and the last copy had ${links[0]}. ${ACCEPT}`);
 }
 
 /** One order or link per line, so a day's change is a short diff. */
@@ -95,9 +112,9 @@ export function serialize({ source, counts, newest, links, orders }) {
 
 /**
  * Writes `outPath` from the archive at `ref`. Returns "updated" or "unchanged".
- * @param {{ repo?: string, ref?: string, outPath: string, now?: Date }} o
+ * @param {{ repo?: string, ref?: string, outPath: string, acceptLoss?: boolean, now?: Date }} o
  */
-export function fetchOrders({ repo = `${ARCHIVE}.git`, ref = "main", outPath, now = new Date() }) {
+export function fetchOrders({ repo = `${ARCHIVE}.git`, ref = "main", outPath, acceptLoss = false, now = new Date() }) {
   const dir = mkdtempSync(join(tmpdir(), "nyc-orders-"));
   try {
     const git = (...args) =>
@@ -110,7 +127,7 @@ export function fetchOrders({ repo = `${ARCHIVE}.git`, ref = "main", outPath, no
     const parsed = Object.fromEntries(FILES.map((f) => [f, JSON.parse(git("show", `${commit}:corpus/${f}.json`))]));
     const next = buildOrders(parsed);
     const prior = existsSync(outPath) ? JSON.parse(readFileSync(outPath, "utf8")) : null;
-    checkNotShrunk(next, prior);
+    if (!acceptLoss) checkNotShrunk(next, prior);
     if (prior && JSON.stringify([prior.links, prior.orders]) === JSON.stringify([next.links, next.orders])) return "unchanged";
     const source = { repository: ARCHIVE, commit, committedAt, copiedAt: now.toISOString() };
     writeFileSync(`${outPath}.part`, serialize({ source, ...next }));
@@ -128,7 +145,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   };
   const outPath = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "index", "json", "executive_orders.json");
   try {
-    const what = fetchOrders({ repo: arg("--repo"), ref: arg("--ref"), outPath });
+    const what = fetchOrders({ repo: arg("--repo"), ref: arg("--ref"), acceptLoss: process.argv.includes("--accept-loss"), outPath });
     const { source, counts, newest } = JSON.parse(readFileSync(outPath, "utf8"));
     console.log(`fetch-orders: ${what}. ${counts.eo} orders from 1974 on and ${counts.eo_pre1974} before; newest ${newest}; archive commit ${source.commit}`);
   } catch (err) {

@@ -28,10 +28,9 @@
 #   gh variable set AUTO_RELEASE --body off -R BetaNYC/nyc-charter-laws-rules
 # Resume (unset behaves as on; any value other than "off" does too):
 #   gh variable delete AUTO_RELEASE -R BetaNYC/nyc-charter-laws-rules
-# Law text committed during a pause carries no bump of its own. The next refresh that
-# commits new law text after resuming bumps and releases, and that release ships `main` as
-# it stands, the paused days included. A day with no new text after resuming releases
-# nothing. "Release if needed" is skipped while paused, so a version already bumped but not
+# Law text committed during a pause carries no bump of its own. The next refresh after
+# resuming compares main's data with the last release's, bumps and releases when they
+# differ, and that release ships `main` as it stands, the paused days included. "Release if needed" is skipped while paused, so a version already bumped but not
 # yet tagged also waits until the variable is deleted.
 #
 # WHATS-CHANGED.md: automatic releases never add an entry (daily law text is
@@ -270,8 +269,18 @@ jobs:
           unshipped_changed() { [ -n "$(git status --porcelain -- "${UNSHIPPED_PATHS[@]}")" ]; }
 
           # The build is idempotent, so a no-op rebuild leaves the allow-list
-          # byte-identical. Commit iff anything in it actually changed.
-          if git diff --quiet -- "${PATHS[@]}"; then
+          # byte-identical. Commit iff anything in it actually changed, or the data on main is
+          # not what npm has: an earlier run committed it during an unfinished release or a
+          # pause, with no version bump (#133). Then this run makes that release.
+          CATCH_UP=""
+          if git diff --quiet -- "${PATHS[@]}" && [ "${AUTO_RELEASE:-}" != "off" ]; then
+            CATCH_UP="$(node scripts/auto-release.js unpublished-data)" || {
+              echo "::warning::could not compare the data on main with the last release"
+              echo "prepare_failed=true" >> "$GITHUB_OUTPUT"
+              CATCH_UP=""
+            }
+          fi
+          if [ "$CATCH_UP" != "true" ] && git diff --quiet -- "${PATHS[@]}"; then
             if unshipped_changed; then
               # The website reads the structure and the pictures, not the download record:
               # redeploy only if one of those moved. Checked before `git add`, which would hide
@@ -336,6 +345,8 @@ jobs:
             }
           ')"
           [ -n "$DELTA" ] || DELTA="index version bump"
+          # The newest changelog entry may be older than the data this run is catching up on.
+          if [ "$CATCH_UP" = "true" ]; then DELTA="data already on main, not released before"; fi
 
           # Automatic patch release: bump package.json + lock and add the dated
           # RELEASES.md entry (New York date), in this same commit. Prints the
@@ -377,6 +388,11 @@ jobs:
           # that go with them.
           PATHS+=("${UNSHIPPED_PATHS[@]}")
           git add -- "${PATHS[@]}"
+          if git diff --cached --quiet; then
+            # A catch-up run whose release could not be prepared: the warning above says why.
+            echo "refresh-data: nothing to commit"
+            exit 0
+          fi
 
           # Commit as github-actions[bot] with identity set inline (no global config).
           git \

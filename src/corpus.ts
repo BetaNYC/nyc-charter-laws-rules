@@ -383,23 +383,24 @@ export function searchWithFallback(
   return searchLists(query, listsFor(corpus), limit);
 }
 
-/** searchWithFallback over any lists of records. `termPattern` is how one word of the word fallback matches. */
+/** searchWithFallback over any lists of records. `termPattern` is how one word of the word fallback matches; `phrase` false goes straight to words. */
 export function searchLists<T extends Searchable>(
   query: string,
   lists: T[][],
   limit: number,
   termPattern: (term: string) => RegExp = termRegExp,
+  phrase = true,
 ): SearchOutcome<T> {
   const asTyped = stripSurroundingQuotes(query).trim();
-  const phraseAll = rankPhrase(asTyped, lists);
-  const phrase = phraseAll.slice(0, limit);
+  const phraseAll = phrase ? rankPhrase(asTyped, lists) : [];
+  const phraseHits = phraseAll.slice(0, limit);
   const terms = queryTerms(query);
-  if (phrase.length > 0 || terms.length === 0) {
+  if (phraseHits.length > 0 || terms.length === 0) {
     return {
-      results: phrase,
+      results: phraseHits,
       mode: "phrase",
       terms,
-      allTermResults: phrase.length,
+      allTermResults: phraseHits.length,
       total: phraseAll.length,
       allTermTotal: phraseAll.length,
       patterns: asTyped ? [phraseRegExp(asTyped)] : [],

@@ -49,6 +49,13 @@
 //     publish) fails while either is undated. --base-ref (CI) adds the
 //     append-only and version-bump checks. Needs python3.
 //
+//   unpublished-data
+//     Prints "true" when package.json's version is on npm but data/index/json at HEAD is not what
+//     that release shipped: data committed while a release was waiting, or paused, went out with no
+//     version bump, and an unchanged run would never release it (#133). What npm has is the commit
+//     at the vX.Y.Z tag, since release.yml, the only publisher, publishes the tag. Prints "false"
+//     otherwise, also while the version is not on npm yet. Exits non-zero when it cannot tell.
+//
 //   check-publish-env
 //     Fails unless node >= 22.14.0 and npm >= 11.5.1, the minimums for npm
 //     trusted publishing (https://docs.npmjs.com/trusted-publishers: "Trusted
@@ -504,6 +511,26 @@ function versionReachedMain(version) {
   }
 }
 
+/** The release tag of `version`, fetched when the checkout lacks it; null when there is none. */
+function publishedRef(version) {
+  const ref = `refs/tags/v${version}`;
+  const here = () => spawnSync("git", ["rev-parse", "-q", "--verify", `${ref}^{commit}`], { cwd: ROOT }).status === 0;
+  if (!here()) spawnSync("git", ["fetch", "-q", "--depth", "1", "origin", `${ref}:${ref}`], { cwd: ROOT });
+  return here() ? ref : null;
+}
+
+function cmdUnpublishedData() {
+  const { name, version } = readPkg();
+  let behind = false;
+  if (publishedVersions(name).includes(version)) {
+    const ref = publishedRef(version);
+    if (!ref) throw new Error(`v${version} is on npm but has no tag, so its data cannot be compared with main's`);
+    const tree = (at) => sh("git", ["rev-parse", `${at}:data/index/json`]);
+    behind = tree(ref) !== tree("HEAD");
+  }
+  process.stdout.write(`${behind}\n`);
+}
+
 function prepare(date) {
   const pkgPath = join(ROOT, "package.json");
   const lockPath = join(ROOT, "package-lock.json");
@@ -531,11 +558,13 @@ function prepare(date) {
     return "";
   }
 
-  const prevVersions = JSON.parse(sh("git", ["show", "HEAD:data/index/json/versions.json"]));
+  // Against what the last release shipped, so data committed since without a bump is named too.
+  const from = publishedRef(pkg.version) ?? "HEAD";
+  const prevVersions = JSON.parse(sh("git", ["show", `${from}:data/index/json/versions.json`]));
   const curVersions = JSON.parse(readFileSync(join(ROOT, "data", "index", "json", "versions.json"), "utf8"));
   const orders = "data/index/json/executive_orders.json";
-  const inHead = sh("git", ["ls-tree", "--name-only", "HEAD", "--", orders]) !== "";
-  const prevOrders = inHead ? JSON.parse(sh("git", ["show", `HEAD:${orders}`], { maxBuffer: 1024 ** 3 })) : null;
+  const shipped = sh("git", ["ls-tree", "--name-only", from, "--", orders]) !== "";
+  const prevOrders = shipped ? JSON.parse(sh("git", ["show", `${from}:${orders}`], { maxBuffer: 1024 ** 3 })) : null;
   const curOrders = existsSync(join(ROOT, orders)) ? JSON.parse(readFileSync(join(ROOT, orders), "utf8")) : null;
   const moves = [...corpusMoves(prevVersions, curVersions), ...ordersMoves(prevOrders, curOrders)];
 
@@ -713,6 +742,7 @@ if (isMain) {
   const cmds = {
     prepare: () => cmdPrepare(rest),
     ensure: cmdEnsure,
+    "unpublished-data": cmdUnpublishedData,
     "check-publish-env": cmdCheckPublishEnv,
     "check-whats-changed": () => cmdCheckWhatsChanged(rest),
     "is-published": () => cmdIsPublished(rest),

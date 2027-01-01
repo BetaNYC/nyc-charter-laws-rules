@@ -262,8 +262,8 @@
         "geography": "New York City",
         "known_gaps": [
           "The archive is not complete. It lists two numbered orders from 1974 on that it could not find anywhere: Mayor Bloomberg's Executive Order 59 and Mayor Adams's Emergency Executive Order 471.",
-          "The archive does not know if most orders are still in effect, and does not track when emergency orders ended. An order with no revocation listed may still have ended.",
-          "The list of which order changed which was made by software from the orders from 1974 on. It can miss links, and it did not look for changes made by orders before 1974. It lists only orders that are named. Executive Order 1 of 2026 revoked many orders without naming them, so this server adds a note to those.",
+          "The archive does not know if most orders are still in effect, and does not track how long emergency orders last. An order with no revocation listed may still not be in effect.",
+          "The list of which order changed which was made by software from the orders from 1974 on. It can miss links, and it did not look for changes made by orders before 1974. It can list an order as revoked when the later order keeps some parts of it. It lists only orders that are named. Executive Order 1 of 2026 says it revokes many orders without naming them, so this server adds a note to those.",
           "Most of the text from before 1974 is marked needs-review, and some pages could not be read. Those orders come from bound volumes, so each PDF link opens a whole volume.",
           "Some orders have no title or signing date in the archive."
         ]
