@@ -175,6 +175,15 @@ jobs:
         # data/index-build.json (which build code made the index; release.yml checks it).
         run: npm run build-index
 
+      - name: Copy the executive orders
+        # The mayor's executive orders (issue #133), from BetaNYC's archive at its newest commit on
+        # main: data/index/json/executive_orders.json. Rewritten only when an order changed, and then
+        # committed and released like new law text. continue-on-error, so a bad copy never holds back
+        # the law text: the old orders stay and a later step turns the run red.
+        id: orders
+        continue-on-error: true
+        run: npm run fetch-orders
+
       - name: Copy the pictures for the website
         # The picture description page (/describe-pictures/, issue #87) shows the pictures the
         # XML uses. They are committed in data/pictures/ because the deploy builds without the
@@ -402,6 +411,12 @@ jobs:
         if: steps.commit.outputs.prepare_failed == 'true'
         run: |
           echo "::error::New law data was committed, but no npm release was prepared. See the warning on 'Commit refreshed index if changed'." >&2
+          exit 1
+
+      - name: Fail if the executive orders could not be copied
+        if: ${{ !cancelled() && steps.orders.outcome == 'failure' }}
+        run: |
+          echo "::error::npm run fetch-orders failed, so the executive orders were not updated. See the 'Copy the executive orders' step." >&2
           exit 1
 
       - name: Fail if the pictures could not be copied

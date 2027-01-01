@@ -6,6 +6,8 @@ The single place to access, process, and query New York City's three primary leg
 - **The New York City Administrative Code**
 - **The Rules of the City of New York**
 
+It also searches and reads the **mayor's executive orders**, from [BetaNYC's own archive](https://github.com/BetaNYC/nyc-executive-orders). That archive is not the City's official record.
+
 This repo includes:
 - A **[MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server** so AI assistants can query the documents directly
 - **Scripts** to fetch and parse the latest bulk XML from American Legal Publishing
@@ -32,7 +34,7 @@ Vibe coded with [Claude](https://claude.ai) by [BetaNYC](https://beta.nyc).
 
 ## What it does
 
-Exposes 8 tools over MCP:
+Exposes 10 tools over MCP:
 
 | Tool | Description |
 |---|---|
@@ -41,6 +43,8 @@ Exposes 8 tools over MCP:
 | `list_titles` | List the chapters of a document, in order |
 | `get_title` | List the sections in a chapter, or in an Administrative Code or Rules title (citation and heading of each) |
 | `get_version` | Return the currency date for each document — so responses can be grounded in exactly how current the law is |
+| `search_executive_orders` | Find mayors' executive orders by words, mayor, year, number, or regular and emergency |
+| `get_executive_order` | Read one executive order by its ID (e.g. `2026-EO-015`), with what it changed and what changed it |
 | `whats_changed` | What changed in this server, newest first, from [WHATS-CHANGED.md](WHATS-CHANGED.md): new tools and corrections |
 | `about_betanyc` | Who built this server, where its code is, and where to report a bug in this server or ask for a new feature |
 | `about_data` | Where the law text comes from, from [DATA-SOURCES.json](DATA-SOURCES.json): the publisher, whether it is the official text, when this server's index was built, where to check a section and how to report an error |
@@ -220,6 +224,53 @@ Rules of NYC:          Current through rules effective July 1, 2026. (8671 secti
 
 ---
 
+### `search_executive_orders`
+
+Find mayors' executive orders, from 1946 on, in BetaNYC's archive (issue #133). `search` never returns them, so law searches are not affected.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query` | string | no | Words or a phrase. Leave it out to list orders, newest first |
+| `mayor` | string | no | Last name, such as `Mamdani` or `de Blasio` |
+| `year` | integer | no | Year signed |
+| `number` | string | no | The order's number as text: `15`, `1.37`, `10B` |
+| `type` | string | no | `regular` or `emergency` (default: both) |
+| `limit` | integer | no | Max orders (default 10, max 50) |
+| `offset` | integer | no | How many to skip, for the next page |
+
+Give at least one of the first five.
+
+```
+search_executive_orders(mayor="Mamdani", year=2026, number="15")
+search_executive_orders(query="created a Mayor's Office")
+search_executive_orders(number="15", type="regular")
+```
+
+- **Numbers restart with each mayor.** Every order that fits a number is listed with its mayor and year.
+- **Words** are matched and ranked as in `search`, with three differences. "Created" and "established" find each other. The words "executive order" are dropped when the whole phrase finds nothing. An order with all the words in one sentence comes first.
+- **No useful title.** Many orders have no title in the archive, or only the letterhead or the number. The answer then shows the order's first words.
+
+### `get_executive_order`
+
+The full text of one order by its ID. Case and leading zeros do not matter.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes | `2026-EO-015`, or `2024-EEO-718` for an emergency order |
+| `max_chars` | integer | no | Most characters of text per answer, as in `get_section` |
+| `offset` | integer | no | Characters to skip, for the next part |
+
+Each answer gives:
+
+- **The source PDF**, and BetaNYC's copy of it. An order from before 1974 is a few pages of a bound volume.
+- **The archive's text-quality label**, and whether software read the text from a scan.
+- **What it revoked or amended, and what did that to it**, from the archive's `supersession.json`. A link the archive could not match to an order says so.
+- **Whether it is in effect.** When the archive does not know, the answer says so. It never calls an order in force because no revocation was found. When the archive's own field is empty but it lists a later order that revoked this one, the answer says "probably not" and names that order. It says the same for orders signed from September 26, 2024 to December 31, 2025: Executive Order 1 of 2026 revoked those without naming them, so the archive's list does not show it.
+
+Every answer also gives the date of the newest order in the copy and the date the copy was made.
+
+---
+
 ### `whats_changed`
 
 What changed in this server, newest first, from [WHATS-CHANGED.md](WHATS-CHANGED.md), which ships with the package. Covers new tools, corrections and other changes a reader would notice; daily law text updates are not listed (see [CHANGELOG.md](CHANGELOG.md)). Corrections say what to re-check if you used the old answer. Returns text plus `structuredContent` matching the tool's `outputSchema`.
@@ -245,11 +296,11 @@ Who built the server (BetaNYC, a project of the Fund for the City of New York), 
 
 ### `about_data`
 
-Where the law text comes from, answered from [DATA-SOURCES.json](DATA-SOURCES.json), which ships with the package. There is one source per document (`charter`, `admin-code`, `rules`), each from American Legal Publishing's bulk XML download, the code library the NYC Law Department contracted for. For each it gives the publisher and link, whether it is the official text (the source is; this server's text is not, because the build cleans it, so `figures_official` is `false`), how it reaches this server, what BetaNYC changed, when this server's index was built for that document (read from `versions.json` at run time; `get_version` gives the publisher's own "current through" line), where to check a section, how to report an error in the text or in this server, and the corrections that touched it. Questions about the data go to BetaNYC at lab@beta.nyc. Returns text plus `structuredContent` matching the tool's `outputSchema`.
+Where the law text comes from, answered from [DATA-SOURCES.json](DATA-SOURCES.json), which ships with the package. There is one source per law document (`charter`, `admin-code`, `rules`), and one for the executive orders (`executive-orders`), which comes from BetaNYC's archive. The three law documents are each from American Legal Publishing's bulk XML download, the code library the NYC Law Department contracted for. For each it gives the publisher and link, whether it is the official text (the source is; this server's text is not, because the build cleans it, so `figures_official` is `false`), how it reaches this server, what BetaNYC changed, when this server's index was built for that document (read from `versions.json` at run time; `get_version` gives the publisher's own "current through" line), where to check a section, how to report an error in the text or in this server, and the corrections that touched it. Questions about the data go to BetaNYC at lab@beta.nyc. Returns text plus `structuredContent` matching the tool's `outputSchema`.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `topic` | string | no | `charter`, `admin-code`, `rules`, or a tool name such as `search`; `all` or nothing returns every source |
+| `topic` | string | no | `charter`, `admin-code`, `rules`, `executive-orders`, or a tool name such as `search`; `all` or nothing returns every source |
 
 ```
 about_data()
@@ -486,6 +537,7 @@ nyc-charter-laws-rules/
 │   ├── vendor/unicode-adobe-symbol/  ← the Unicode Consortium's Adobe Symbol table, unchanged (SOURCE.md)
 │   ├── auto-release.js         ← automatic releases and the What's changed release gate
 │   ├── fetch-data.js           ← thin CLI: downloads and checks the bulk XML ZIPs from AML (scripts/lib/fetch-zip.js)
+│   ├── fetch-orders.js         ← copies the executive orders from BetaNYC's archive (issue #133)
 │   ├── build-index.js          ← thin CLI: reads ZIPs, writes JSON + Markdown indexes, the site structure and the build record
 │   ├── check-index-build.js    ← release guard: was the committed index built by this commit's build code? (issue #95)
 │   ├── audit-coverage.js       ← thin CLI: how much of the ZIPs' text reaches the index, and what does not
@@ -513,7 +565,7 @@ nyc-charter-laws-rules/
 │   ├── fetch-provenance.json   ← which ZIP bytes the index was built from (committed by the daily refresh; not in the npm package)
 │   ├── index-build.json        ← which build code made the index, checked by release.yml (committed by the daily refresh; not in the npm package)
 │   ├── index/
-│   │   ├── json/               ← committed: charter.json, admin_code.json, rules.json, versions.json (ships in the package)
+│   │   ├── json/               ← committed: charter.json, admin_code.json, rules.json, versions.json, executive_orders.json (ships in the package)
 │   │   └── markdown/           ← committed: charter.md, admin_code.md, rules.md (not in the npm package)
 │   ├── structure/              ← site structure per document (committed by the daily refresh; not in the npm package)
 │   ├── alt-text/               ← BetaNYC's picture descriptions, one JSON per book (not in the npm package)
@@ -538,6 +590,14 @@ All content is sourced from publicly available bulk XML downloads hosted by [Ame
 | Rules of the City of New York | 8,645 | Rules effective through May 20, 2026 | `https://files.amlegal.com/pdffiles/NewYorkCity/Rules/XML.zip` |
 
 AML publishes updated ZIPs as new local laws and rules are adopted. Re-run `npm run fetch-data && npm run build-index` to refresh the index and commit the updated files.
+
+### The executive orders
+
+`npm run fetch-orders` copies three files from [BetaNYC/nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders) at one commit: `corpus/eo.json`, `corpus/eo_pre1974.json` and `corpus/supersession.json`. It writes `data/index/json/executive_orders.json`, which records that commit. `--ref` takes another branch or commit, and `--repo` a local clone.
+
+- **Left out:** the PDFs, and the archive's second copy of each text (`full_text_raw`). That makes 22 MB into 11 MB, or about 2 MB of the package download.
+- **Checked first:** each record's shape, no repeated ID, every link's orders, and no more than 5% fewer orders than the last copy. If a check fails, the old copy stays.
+- **Daily:** the Refresh Data workflow runs it. The file changes only when an order or a link did, and then it is committed and released like new law text. A failed copy turns the run red but does not hold back the law text.
 
 ### What the index holds
 
@@ -946,7 +1006,7 @@ git pull
 }
 ```
 
-- The directory must hold `versions.json`, `charter.json`, `admin_code.json`, and `rules.json`, laid out like `data/index/json/`. A leading `~/` expands to your home directory. Any other relative path resolves against the server process's working directory, which your MCP client chooses, so an absolute path is safest.
+- The directory must hold `versions.json`, `charter.json`, `admin_code.json`, and `rules.json`, laid out like `data/index/json/`, and `executive_orders.json` for the two executive order tools. A leading `~/` expands to your home directory. Any other relative path resolves against the server process's working directory, which your MCP client chooses, so an absolute path is safest.
 - If the variable is set and `versions.json` is not there, the server refuses to start and says why. It never falls back to the bundled index silently. Unset or blank means the bundled index.
 - The server notes the directory it is serving on stderr at startup. Restart it after a `git pull`; the index is read once per process.
 - `get_version` reports the currency dates of whichever index is loaded.
@@ -1011,13 +1071,14 @@ The complete, dated record of **every index rebuild** lives in **[CHANGELOG.md](
 The block below is stamped automatically with the most recent rebuild every time `npm run update-changelog` runs — see [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 <!-- LATEST_INDEX_UPDATE:START -->
-**Last index update:** 2026-12-23 — ⬆️ Updated
+**Last index update:** 2027-01-01 — ⬆️ Updated
 
 | Corpus | Current through | Sections |
 |---|---|---|
 | NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 |
 | NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 |
 | Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 |
+| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-07-14 | 3,269 |
 <!-- LATEST_INDEX_UPDATE:END -->
 
 ### Release history

@@ -147,6 +147,12 @@ export function corpusMoves(prev, cur) {
   return moves;
 }
 
+/** The same kind of line for the executive orders (issue #133), from two executive_orders.json objects; none when the copy is the same. */
+export function ordersMoves(prev, cur) {
+  if (!cur || prev?.source?.copiedAt === cur.source.copiedAt) return [];
+  return [`Executive orders ${prev ? `${prev.orders.length}, newest ${prev.newest} -> ` : ""}${cur.orders.length}, newest ${cur.newest}`];
+}
+
 export function releaseEntry(version, date, moves) {
   const what = moves.length
     ? `Bundled law text refreshed: ${moves.join("; ")}.`
@@ -527,7 +533,11 @@ function prepare(date) {
 
   const prevVersions = JSON.parse(sh("git", ["show", "HEAD:data/index/json/versions.json"]));
   const curVersions = JSON.parse(readFileSync(join(ROOT, "data", "index", "json", "versions.json"), "utf8"));
-  const moves = corpusMoves(prevVersions, curVersions);
+  const orders = "data/index/json/executive_orders.json";
+  const inHead = sh("git", ["ls-tree", "--name-only", "HEAD", "--", orders]) !== "";
+  const prevOrders = inHead ? JSON.parse(sh("git", ["show", `HEAD:${orders}`], { maxBuffer: 1024 ** 3 })) : null;
+  const curOrders = existsSync(join(ROOT, orders)) ? JSON.parse(readFileSync(join(ROOT, orders), "utf8")) : null;
+  const moves = [...corpusMoves(prevVersions, curVersions), ...ordersMoves(prevOrders, curOrders)];
 
   // Compute every new file before writing any, so a validation error can never
   // leave a half-bumped tree (package.json bumped, lock or server.json not).

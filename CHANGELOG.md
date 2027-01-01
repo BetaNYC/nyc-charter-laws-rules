@@ -1,11 +1,29 @@
 # Changelog
 
-Tracks every index rebuild of the NYC Charter, Administrative Code, and Rules of the City of New York.
+Tracks every index rebuild of the NYC Charter, Administrative Code, and Rules of the City of New York, and every copy of the mayor's executive orders from BetaNYC's archive (since 2027-01-01).
 Each entry records which corpus version was current at the time of the build.
 
 "Changed" means the `currentThrough` version string advanced since the prior build.
 
 This file is machine-generated and covers corpus data only. Package release history lives in [RELEASES.md](RELEASES.md).
+
+---
+
+## 2027-01-01
+
+**Index built:** 2027-01-01T13:23:18.053Z  
+**Status:** ⬆️ **Updated**
+
+| Corpus | Current through | Sections | Changed |
+|---|---|---|---|
+| NYC Charter | Current through Local Law 2026/178, enacted December 12, 2026, | 858 | — |
+| NYC Administrative Code | Current through Local Law 2026/178, enacted December 12, 2026, | 13,000 | — |
+| Rules of the City of New York | Current through rules effective December 10, 2026. | 8,816 | — |
+| Mayoral executive orders (counts orders, not sections) | Newest order in BetaNYC's archive: 2026-07-14 | 3,269 | ✅ Yes |
+
+**What changed:**
+
+- **Mayoral executive orders (counts orders, not sections):** not here before → Newest order in BetaNYC's archive: 2026-07-14
 
 ---
 

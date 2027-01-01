@@ -1,6 +1,45 @@
 {
   "entries": [
     {
+      "date": "2027-01-01",
+      "indexBuiltAt": "2027-01-01T13:23:18.053Z",
+      "changed": true,
+      "corpora": {
+        "charter": {
+          "label": "NYC Charter",
+          "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "sectionCount": 858,
+          "indexedAt": "2026-12-15T11:08:07.459Z",
+          "previousThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "changed": false
+        },
+        "admin_code": {
+          "label": "NYC Administrative Code",
+          "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "sectionCount": 13000,
+          "indexedAt": "2026-12-15T11:08:31.995Z",
+          "previousThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+          "changed": false
+        },
+        "rules": {
+          "label": "Rules of the City of New York",
+          "currentThrough": "Current through rules effective December 10, 2026.",
+          "sectionCount": 8816,
+          "indexedAt": "2026-12-23T11:06:59.105Z",
+          "previousThrough": "Current through rules effective December 10, 2026.",
+          "changed": false
+        },
+        "executive_orders": {
+          "label": "Mayoral executive orders (counts orders, not sections)",
+          "currentThrough": "Newest order in BetaNYC's archive: 2026-07-14",
+          "sectionCount": 3269,
+          "indexedAt": "2027-01-01T13:23:18.053Z",
+          "previousThrough": null,
+          "changed": true
+        }
+      }
+    },
+    {
       "date": "2026-12-23",
       "indexBuiltAt": "2026-12-23T11:06:59.105Z",
       "changed": true,

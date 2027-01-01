@@ -7,6 +7,14 @@ This page lists the changes to nyc-charter-laws-rules that a reader would notice
 
 To report a bug in this server or ask for a new feature, [open an issue on GitHub](https://github.com/BetaNYC/nyc-charter-laws-rules/issues).
 
+## Unreleased: You can search and read mayors' executive orders
+
+- **Tags:** MCP
+- **What changed:** Two new tools find and read New York City mayors' executive orders, from 1946 on. search_executive_orders looks by words, mayor, year, number, and regular or emergency. get_executive_order gives one order's full text, a link to its PDF, and the orders it changed or that changed it. Numbers restart with each mayor, so a number that fits several orders lists them all. The orders come from BetaNYC's own archive, not the City's official record. Software read most of them from scans, so check the PDF before you quote one. For most orders, the archive does not know if they are still in effect, and the answer says so. The newest order in the first copy is dated July 14, 2026. Searches of the Charter, the Administrative Code and the Rules work as before and do not include orders.
+- **Who it affects:** Anyone who wants to know what a mayor ordered.
+- **MCP version:** [nyc-charter-laws-rules 0.11.0](RELEASES.md#v0110--unreleased)
+- **More detail:** [The issue](https://github.com/BetaNYC/nyc-charter-laws-rules/issues/133) · [The archive](https://github.com/BetaNYC/nyc-executive-orders)
+
 ## 2026-12-31: Answers link to the section itself
 
 - **Tags:** MCP

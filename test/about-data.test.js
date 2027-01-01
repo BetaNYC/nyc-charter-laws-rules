@@ -28,6 +28,8 @@ const TOPICS = ["charter", "admin-code", "rules"];
 const LAW_TOOLS = ["search", "get_section", "list_titles", "get_title", "get_version"];
 
 const ask = (args) => makeBetanycTools().call("about_data", { topic: "all", ...args });
+// The executive orders (issue #133) are a fourth source with their own tools: test/orders.test.js.
+const lawSources = (body) => body.sources.filter((s) => s.topic !== "executive-orders");
 const one = (body, topic) => body.sources.find((s) => s.topic === topic);
 
 test("every tool says where its data comes from, so a new tool cannot ship unexplained", () => {
@@ -36,10 +38,10 @@ test("every tool says where its data comes from, so a new tool cannot ship unexp
   assert.throws(() => assertEveryToolExplained(DS_TEXT, [...TOOLS.map((t) => t.name), "brand_new_tool"]), /brand_new_tool/);
 });
 
-test("three sources, one per document, each naming its publisher, link and officialness", () => {
+test("three law sources, one per document, each naming its publisher, link and officialness", () => {
   const body = ask({}).structuredContent;
-  assert.deepEqual(body.topics, TOPICS);
-  for (const s of body.sources) {
+  assert.deepEqual(body.topics, [...TOPICS, "executive-orders"]);
+  for (const s of lawSources(body)) {
     assert.equal(s.publisher, "American Legal Publishing", s.topic);
     assert.match(s.source_url, /^https:\/\/files\.amlegal\.com\/pdffiles\/NewYorkCity\/(Charter|Admin|Rules)\/XML\.zip$/, s.topic);
     assert.deepEqual(s.tools, LAW_TOOLS, s.topic);
@@ -79,7 +81,7 @@ test("errors in the law text go to American Legal Publishing's address", () => {
 });
 
 test("each source cites the Law Department's own page for the contract with the publisher", () => {
-  for (const s of ask({}).structuredContent.sources) {
+  for (const s of lawSources(ask({}).structuredContent)) {
     assert.ok(s.caveats.some((c) => c.includes("https://www.nyc.gov/site/law/public-resources/laws-of-the-city-of-new-york.page")), s.topic);
   }
 });

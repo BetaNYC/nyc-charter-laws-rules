@@ -123,7 +123,7 @@ test("which entries a build shows: checked ones; with the preview flag, found on
 
 test("the report addresses are the ones DATA-SOURCES.json and the disclaimer give", () => {
   const ds = JSON.parse(readFileSync(join(ROOT, "DATA-SOURCES.json"), "utf8"));
-  for (const s of ds.sources) assert.equal(s.report_errors.upstream_email, REPORT_TO.publisher, s.id);
+  for (const s of ds.sources.filter((x) => x.id !== "executive-orders")) assert.equal(s.report_errors.upstream_email, REPORT_TO.publisher, s.id);
   const footer = readFooter(join(ROOT, "src", "tools.ts"));
   assert.ok(footer.includes(REPORT_TO.publisher) && footer.includes(REPORT_TO.lawDepartment));
 });

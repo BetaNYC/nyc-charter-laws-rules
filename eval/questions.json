@@ -4,7 +4,8 @@
     "Each step calls one tool with the given args. Checks: `heading` (the answer's text contains this heading text, case-insensitive), `citation_in_top` (one of the first N result citations equals this), `citation_prefix_in_top` (one of the first N starts with this), `contains` (the text contains this), `first_line` (the first line matches this regular expression), `contains_all` (the text contains each of these), `section_in_top` (one of the first N results is this citation in this corpus).",
     "Invariants checked on every answer: not an error, a source line naming American Legal Publishing ('Source: ... (American Legal Publishing).', or for law text since round 2 of #49 'BetaNYC modified this data: ... Official record: ... (American Legal Publishing), <link>'), and the words 'legal advice'.",
     "Runs offline against the index bundled with the package: `npm run eval`. Results go in eval/runs/.",
-    "2026-11-18, review fixes (#49), written and committed before any run of them: Q09 now also checks the penalty amounts in the section's text (it asked about a penalty but only checked a section's rank). Q13 to Q17 are asked the way a person would ask, with no citation and no corpus; each expected section was read in the bundled index first, and each check uses the default limit, n = 10."
+    "2026-11-18, review fixes (#49), written and committed before any run of them: Q09 now also checks the penalty amounts in the section's text (it asked about a penalty but only checked a section's rank). Q13 to Q17 are asked the way a person would ask, with no citation and no corpus; each expected section was read in the bundled index first, and each check uses the default limit, n = 10.",
+    "2027-01-01 (#133): Q18 to Q20 ask about mayoral executive orders. Their answers must name BetaNYC's archive instead of American Legal Publishing. Each expected order was read in the archive first."
   ],
   "questions": [
     {
@@ -97,6 +98,21 @@
       "id": "Q17",
       "q": "Who appoints the police commissioner?",
       "steps": [{ "tool": "search", "args": { "query": "Who appoints the police commissioner?" }, "check": { "section_in_top": { "n": 10, "corpus": "charter", "citation": "§ 431" } } }]
+    },
+    {
+      "id": "Q18",
+      "q": "What is Mayor Mamdani's Executive Order 15 of 2026?",
+      "steps": [{"tool": "search_executive_orders", "args": {"mayor": "Mamdani", "year": 2026, "number": "15"}, "check": {"contains_all": ["[2026-EO-015]", "ESTABLISHING THE OFFICE OF COMMUNITY SAFETY"]}}, {"tool": "get_executive_order", "args": {"id": "2026-EO-015"}, "check": {"contains_all": ["Mayor Mamdani, signed 2026-03-19", "Office of Community Safety", "In effect:"]}}]
+    },
+    {
+      "id": "Q19",
+      "q": "Which orders created a Mayor's Office?",
+      "steps": [{"tool": "search_executive_orders", "args": {"query": "Which orders created a Mayor's Office?"}, "check": {"contains_all": ["[2019-EO-039]", "[1973-EO-081]", "[2021-EO-068]"]}}]
+    },
+    {
+      "id": "Q20",
+      "q": "Is Mayor Bloomberg's order that set up the Mayor's Office of Data Analytics still in effect?",
+      "steps": [{"tool": "search_executive_orders", "args": {"query": "Mayor's Office of Data Analytics", "mayor": "Bloomberg"}, "check": {"contains_all": ["[2013-EO-306]"]}}, {"tool": "get_executive_order", "args": {"id": "2013-EO-306"}, "check": {"contains_all": ["In effect: ", "revoked by Executive Order 3 of 2022, Mayor Adams"]}}]
     }
   ]
 }

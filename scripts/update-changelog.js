@@ -14,6 +14,7 @@ import { fileURLToPath } from "url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const VERSIONS_PATH = join(ROOT, "data", "index", "json", "versions.json");
+const ORDERS_PATH = join(ROOT, "data", "index", "json", "executive_orders.json");
 const CHANGELOG_JSON_PATH = join(ROOT, "data", "changelog.json");
 const CHANGELOG_MD_PATH = join(ROOT, "CHANGELOG.md");
 const README_PATH = join(ROOT, "README.md");
@@ -27,6 +28,7 @@ const CORPORA_LABELS = {
   charter: "NYC Charter",
   admin_code: "NYC Administrative Code",
   rules: "Rules of the City of New York",
+  executive_orders: "Mayoral executive orders (counts orders, not sections)",
 };
 
 // Splice the "Last index update" block (built from a changelog entry) between
@@ -86,6 +88,15 @@ if (!existsSync(VERSIONS_PATH)) {
 }
 
 const versions = JSON.parse(readFileSync(VERSIONS_PATH, "utf8"));
+// The executive orders (issue #133) carry their own dates, not versions.json's.
+if (existsSync(ORDERS_PATH)) {
+  const { source, newest, orders } = JSON.parse(readFileSync(ORDERS_PATH, "utf8"));
+  versions.executive_orders = {
+    currentThrough: `Newest order in BetaNYC's archive: ${newest}`,
+    sectionCount: orders.length,
+    indexedAt: source.copiedAt,
+  };
+}
 
 // ── Load existing changelog (or start fresh) ─────────────────────────────────
 
@@ -102,7 +113,8 @@ let anyChanged = false;
 
 for (const [key, data] of Object.entries(versions)) {
   const prevThrough = prior?.corpora?.[key]?.currentThrough ?? null;
-  const changed = prevThrough !== null && prevThrough !== data.currentThrough;
+  // A document that was not in the last entry is a change too (the executive orders, 2027-01-01).
+  const changed = prior !== null && prevThrough !== data.currentThrough;
   if (changed) anyChanged = true;
 
   corporaEntries[key] = {
@@ -187,7 +199,7 @@ console.log(`Updated data/changelog.json (${changelog.entries.length} entries)`)
 const lines = [
   `# Changelog`,
   ``,
-  `Tracks every index rebuild of the NYC Charter, Administrative Code, and Rules of the City of New York.`,
+  `Tracks every index rebuild of the NYC Charter, Administrative Code, and Rules of the City of New York, and every copy of the mayor's executive orders from BetaNYC's archive (since 2027-01-01).`,
   `Each entry records which corpus version was current at the time of the build.`,
   ``,
   `"Changed" means the \`currentThrough\` version string advanced since the prior build.`,
@@ -220,7 +232,7 @@ for (const e of changelog.entries) {
     lines.push(``);
     for (const [, c] of Object.entries(e.corpora)) {
       if (c.changed) {
-        lines.push(`- **${c.label}:** ${c.previousThrough} → ${c.currentThrough}`);
+        lines.push(`- **${c.label}:** ${c.previousThrough ?? "not here before"} → ${c.currentThrough}`);
       }
     }
   }

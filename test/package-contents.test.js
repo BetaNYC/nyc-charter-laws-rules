@@ -46,6 +46,7 @@ test("the package holds the server, the JSON index and the reader docs, and noth
     "data.json",
     "data/index/json/admin_code.json",
     "data/index/json/charter.json",
+    "data/index/json/executive_orders.json",
     "data/index/json/rules.json",
     "data/index/json/versions.json",
     "package.json",

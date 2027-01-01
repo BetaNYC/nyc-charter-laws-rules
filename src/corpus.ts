@@ -108,7 +108,7 @@ function indexUnavailable(what: string, path: string, err: unknown): Error {
   );
 }
 
-function readIndexJson<T>(what: string, file: string): T {
+export function readIndexJson<T>(what: string, file: string): T {
   const path = join(INDEX_DIR, file);
   try {
     return JSON.parse(readFileSync(path, "utf8")) as T;
@@ -147,7 +147,15 @@ export function searchCorpus(
   corpus: Corpus | "all" = "all",
   limit = 10
 ): Section[] {
-  return rankPhrase(query, corpus).slice(0, limit);
+  return rankPhrase(query, listsFor(corpus)).slice(0, limit);
+}
+
+/** What search reads of a record. The executive orders (orders.ts) are searched with the same code. */
+export type Searchable = Pick<Section, "heading" | "citation" | "text">;
+
+function listsFor(corpus: Corpus | "all"): Section[][] {
+  const corpora: Corpus[] = corpus === "all" ? ["charter", "admin_code", "rules"] : [corpus];
+  return corpora.map(loadCorpus);
 }
 
 // Short terms match whole words only (issue #95). A query, or in the word fallback a term, with
@@ -180,20 +188,16 @@ export function phraseRegExp(query: string): RegExp {
 
 // Every section matching the phrase, best first (searchCorpus without the cut), so a
 // response can say how many matched in all (issue #42).
-function rankPhrase(query: string, corpus: Corpus | "all"): Section[] {
-  const corpora: Corpus[] =
-    corpus === "all" ? ["charter", "admin_code", "rules"] : [corpus];
-
+function rankPhrase<T extends Searchable>(query: string, lists: T[][]): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const wordRe = new RegExp(`\\b${escapeRegExp(q)}\\b`, "i");
   // A short query matches whole words only (isShortTerm); a longer one anywhere, as through 0.7.x.
   const short = isShortTerm(q) ? phraseRegExp(q) : null;
   const has = (field: string) => (short ? short.test(field) : field.toLowerCase().includes(q));
-  const scored: { s: Section; score: number }[] = [];
+  const scored: { s: T; score: number }[] = [];
 
-  for (const c of corpora) {
-    const sections = loadCorpus(c);
+  for (const sections of lists) {
     for (const s of sections) {
       const inHeading = has(s.heading);
       const inCitation = has(s.citation);
@@ -254,7 +258,7 @@ export function queryTerms(query: string): string[] {
 // eval from 15 to 14 of 17 (Q17, the police commissioner, broke), so it is not used.
 // A term of 3 or fewer letters and digits (isShortTerm) matches whole words only (issue #95):
 // "own" is not "owner", "tax" is not "taxes".
-function termRegExp(term: string): RegExp {
+export function termRegExp(term: string): RegExp {
   if (isShortTerm(term)) return new RegExp(`${NOT_AFTER_WORD}${escapeRegExp(term)}${NOT_BEFORE_WORD}`, "iu");
   const stem =
     term.length > 3 && term.endsWith("s") && !term.endsWith("ss")
@@ -265,8 +269,8 @@ function termRegExp(term: string): RegExp {
 
 export type SearchMode = "phrase" | "all-terms" | "some-terms";
 
-export interface SearchOutcome {
-  results: Section[];
+export interface SearchOutcome<T = Section> {
+  results: T[];
   // phrase: the whole query matched as typed (searchCorpus, unchanged).
   // all-terms: no phrase match; every result contains every term.
   // some-terms: at least one returned section lacks a term. The caller must say so.
@@ -326,8 +330,8 @@ export const SHORT_SECTION_FACTOR = 0.3;
 export const LOCAL_LAW_APPENDIX_FACTOR = 0.5;
 export const LOCAL_LAW_APPENDIX_HEADING = /^L\.L\. \d{4}\//;
 
-interface TermHit {
-  s: Section;
+interface TermHit<T extends Searchable = Section> {
+  s: T;
   inHeading: boolean[]; // per term: in the heading or the citation
   inAny: boolean[]; // per term: anywhere in the section
 }
@@ -342,7 +346,7 @@ interface TermHit {
 //   3. Multiply by the share of all the terms' rarity it covers, so a section holding the rare
 //      words beats one holding only the common ones.
 //   4. Apply SHORT_SECTION_FACTOR and LOCAL_LAW_APPENDIX_FACTOR.
-export function termScore(hit: TermHit, rarity: number[], averageLength: number): number {
+export function termScore(hit: TermHit<Searchable>, rarity: number[], averageLength: number): number {
   const totalRarity = rarity.reduce((a, b) => a + b, 0);
   let weight = 0;
   let covered = 0;
@@ -376,8 +380,18 @@ export function searchWithFallback(
   corpus: Corpus | "all" = "all",
   limit = 10
 ): SearchOutcome {
+  return searchLists(query, listsFor(corpus), limit);
+}
+
+/** searchWithFallback over any lists of records. `termPattern` is how one word of the word fallback matches. */
+export function searchLists<T extends Searchable>(
+  query: string,
+  lists: T[][],
+  limit: number,
+  termPattern: (term: string) => RegExp = termRegExp,
+): SearchOutcome<T> {
   const asTyped = stripSurroundingQuotes(query).trim();
-  const phraseAll = rankPhrase(asTyped, corpus);
+  const phraseAll = rankPhrase(asTyped, lists);
   const phrase = phraseAll.slice(0, limit);
   const terms = queryTerms(query);
   if (phrase.length > 0 || terms.length === 0) {
@@ -394,15 +408,13 @@ export function searchWithFallback(
     };
   }
 
-  const corpora: Corpus[] =
-    corpus === "all" ? ["charter", "admin_code", "rules"] : [corpus];
-  const res = terms.map(termRegExp);
-  const hits: TermHit[] = [];
+  const res = terms.map(termPattern);
+  const hits: TermHit<T>[] = [];
   const containing = terms.map(() => 0); // sections containing each term
   let searched = 0;
   let totalLength = 0;
-  for (const c of corpora) {
-    for (const s of loadCorpus(c)) {
+  for (const sections of lists) {
+    for (const s of sections) {
       searched++;
       totalLength += s.text.length;
       const inHeading = res.map((re) => re.test(s.heading) || re.test(s.citation));

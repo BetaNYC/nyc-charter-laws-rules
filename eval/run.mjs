@@ -15,7 +15,7 @@ const citations = (text) => [...text.matchAll(/^\[(?:CHARTER|ADMIN_CODE|RULES)\]
 // The same, with the corpus: "admin_code § 24-163".
 const sections = (text) => [...text.matchAll(/^\[(CHARTER|ADMIN_CODE|RULES)\] (.+?) — /gm)].map((m) => `${m[1].toLowerCase()} ${m[2]}`);
 
-function check(text, c) {
+function check(text, c, tool) {
   const fails = [];
   const top = (n) => citations(text).slice(0, n);
   if (c.heading && !text.toLowerCase().includes(c.heading.toLowerCase())) fails.push(`heading "${c.heading}" not found`);
@@ -37,7 +37,9 @@ function check(text, c) {
   // get_version, or, for answers from the law text (round 2 of #49), "BetaNYC modified this
   // data: … Official record: … (American Legal Publishing), <link>". This check was widened
   // because the answers changed, not after a run: see eval/runs/2026-11-18-round2-final.json.
-  if (!/^(Source: .*\(American Legal Publishing\)\.|BetaNYC modified this data: .*Official record: .*\(American Legal Publishing\), https:)/m.test(text)) {
+  if (/_executive_order/.test(tool)) {
+    if (!/^From BetaNYC's archive of mayoral executive orders, not the City's official record: https:/m.test(text)) fails.push("no source line");
+  } else if (!/^(Source: .*\(American Legal Publishing\)\.|BetaNYC modified this data: .*Official record: .*\(American Legal Publishing\), https:)/m.test(text)) {
     fails.push("no source line");
   }
   if (!/legal advice/i.test(text)) fails.push("no disclaimer");
@@ -50,7 +52,7 @@ for (const q of questions) {
   for (const s of q.steps) {
     const r = await callTool(s.tool, s.args);
     if (r.isError) fails.push(`${s.tool} error: ${r.content[0].text.split("\n")[0]}`);
-    else fails.push(...check(r.content[0].text, s.check).map((f) => `${s.tool}: ${f}`));
+    else fails.push(...check(r.content[0].text, s.check, s.tool).map((f) => `${s.tool}: ${f}`));
   }
   results.push({ id: q.id, q: q.q, pass: fails.length === 0, fails });
   console.log(`${fails.length ? "FAIL" : "pass"}  ${q.id}  ${q.q}${fails.length ? `\n      ${fails.join("\n      ")}` : ""}`);
