@@ -61,9 +61,9 @@ test("every law-text answer names its source and the index date", { skip }, asyn
   assertSourced(await text("search", { query: "sinking fund", corpus: "charter" }), ["charter"], "snippets");
 });
 
-test("DATA-SOURCES.json lists wrong or cut-short citations as a known gap of every document", () => {
+test("DATA-SOURCES.json lists wrong or cut-short citations as a known gap of every law document", () => {
   const ds = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "DATA-SOURCES.json"), "utf8"));
-  for (const src of ds.sources) {
+  for (const src of ds.sources.filter((s) => s.id !== "executive-orders")) {
     assert.ok(src.coverage.known_gaps.some((g) => /citations .*can be wrong or cut short/i.test(g)), src.id);
   }
 });

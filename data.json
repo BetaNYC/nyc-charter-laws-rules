@@ -119,6 +119,40 @@
       ]
     },
     {
+      "@id": "https://a860-gpp.nyc.gov",
+      "@type": "Dataset",
+      "title": "Mayoral executive orders, PDFs",
+      "description": "Mayoral executive orders, PDFs, published by New York City Office of the Mayor.",
+      "identifier": "https://a860-gpp.nyc.gov",
+      "contactPoint": {
+        "@type": "Kind",
+        "fn": "BetaNYC (lists this dataset; report errors in the data to BetaNYC: https://github.com/BetaNYC/nyc-executive-orders/issues)",
+        "hasEmail": "mailto:lab@beta.nyc"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "New York City Office of the Mayor",
+        "@id": "https://www.nyc.gov"
+      },
+      "landingPage": {
+        "@type": "Document",
+        "title": "Mayoral executive orders, PDFs",
+        "accessURL": "https://a860-gpp.nyc.gov"
+      },
+      "page": [
+        {
+          "@type": "Document",
+          "title": "Check a figure at the source",
+          "accessURL": "https://a860-gpp.nyc.gov"
+        }
+      ],
+      "accrualPeriodicity": "unknown",
+      "rights": [
+        "License: CC BY-SA 4.0 (the archive's compilation; the orders are public records)",
+        "Terms of use: https://creativecommons.org/licenses/by-sa/4.0/"
+      ]
+    },
+    {
       "@id": "https://github.com/BetaNYC/nyc-charter-laws-rules/blob/HEAD/DATA-SOURCES.json#charter",
       "@type": "Dataset",
       "title": "New York City Charter (NYC Charter, Administrative Code and Rules MCP server)",
@@ -413,6 +447,112 @@
         "https://github.com/BetaNYC/nyc-charter-laws-rules/blob/HEAD/WHATS-CHANGED.md#2026-07-06-sections-with-a-decimal-in-their-number-were-filed-under-the-wrong-number",
         "https://github.com/BetaNYC/nyc-charter-laws-rules/blob/HEAD/WHATS-CHANGED.md#2026-07-06-law-text-had-cross-references-out-of-place-wrong-section-numbers-stray-codes"
       ]
+    },
+    {
+      "@id": "https://github.com/BetaNYC/nyc-charter-laws-rules/blob/HEAD/DATA-SOURCES.json#executive-orders",
+      "@type": "Dataset",
+      "title": "Mayoral executive orders (NYC Charter, Administrative Code and Rules MCP server)",
+      "description": "The text of New York City mayors' executive orders, one record per order, with its number, year, mayor, signing date, a link to its PDF, and which orders it revoked or amended. Some records from before 1974 are mayors' memoranda.",
+      "identifier": "https://github.com/BetaNYC/nyc-charter-laws-rules/blob/HEAD/DATA-SOURCES.json#executive-orders",
+      "contactPoint": {
+        "@type": "Kind",
+        "fn": "BetaNYC (serves this dataset; report errors in the data to BetaNYC: https://github.com/BetaNYC/nyc-executive-orders/issues)",
+        "hasEmail": "mailto:lab@beta.nyc"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://www.beta.nyc/",
+        "name": "BetaNYC",
+        "subOrganizationOf": [
+          {
+            "@type": "Organization",
+            "name": "Fund for the City of New York"
+          }
+        ]
+      },
+      "source": [
+        {
+          "@id": "https://a860-gpp.nyc.gov",
+          "@type": "Dataset",
+          "title": "Mayoral executive orders, PDFs",
+          "description": "Mayoral executive orders, PDFs, published by New York City Office of the Mayor.",
+          "identifier": "https://a860-gpp.nyc.gov",
+          "contactPoint": {
+            "@type": "Kind",
+            "fn": "BetaNYC (lists this dataset; report errors in the data to BetaNYC: https://github.com/BetaNYC/nyc-executive-orders/issues)",
+            "hasEmail": "mailto:lab@beta.nyc"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "New York City Office of the Mayor",
+            "@id": "https://www.nyc.gov"
+          },
+          "landingPage": {
+            "@type": "Document",
+            "title": "Mayoral executive orders, PDFs",
+            "accessURL": "https://a860-gpp.nyc.gov"
+          },
+          "page": [
+            {
+              "@type": "Document",
+              "title": "Check a figure at the source",
+              "accessURL": "https://a860-gpp.nyc.gov"
+            }
+          ],
+          "accrualPeriodicity": "unknown",
+          "rights": [
+            "License: CC BY-SA 4.0 (the archive's compilation; the orders are public records)",
+            "Terms of use: https://creativecommons.org/licenses/by-sa/4.0/"
+          ]
+        }
+      ],
+      "provenance": [
+        "BetaNYC modified this data: cleaned it, reshaped it, left some fields out, and joined it with other data. This copy should not be considered the official record. Official record: Mayoral executive orders, PDFs (New York City Office of the Mayor), https://a860-gpp.nyc.gov",
+        "BetaNYC collected the PDFs from nyc.gov, the Internet Archive and the City's Government Publications Portal, and turned them into text in its own archive, https://github.com/BetaNYC/nyc-executive-orders. A daily job copies the archive's text into this server when it changes and publishes a new release. The copy ships with the npm package, so this server answers without going online.",
+        "Modified by BetaNYC: Most of the PDFs are scans, so software read their words, and some words are wrong. Scan stamps and letterhead marks are moved out of the text. BetaNYC worked out each order's mayor from the year, its title and date from its text, and which order revoked or amended which from the words of the later order. This server leaves out the archive's second, uncleaned copy of each text, and the PDFs, which it links to."
+      ],
+      "page": [
+        {
+          "@type": "Document",
+          "title": "Check a figure at the source",
+          "accessURL": "https://a860-gpp.nyc.gov"
+        }
+      ],
+      "temporal": [
+        {
+          "@type": "PeriodOfTime",
+          "startDate": "1946-01-07"
+        }
+      ],
+      "spatial": {
+        "@type": "Location",
+        "prefLabel": "New York City"
+      },
+      "wasGeneratedBy": [
+        {
+          "@type": "Activity",
+          "label": "cleaned"
+        },
+        {
+          "@type": "Activity",
+          "label": "reshaped"
+        },
+        {
+          "@type": "Activity",
+          "label": "fields-removed"
+        },
+        {
+          "@type": "Activity",
+          "label": "merged"
+        }
+      ],
+      "accrualPeriodicity": "unknown",
+      "rights": [
+        "License: CC BY-SA 4.0 (the archive's compilation; the orders are public records)",
+        "Credit: Source: New York City mayoral executive orders, PDFs published by the New York City Office of the Mayor, collected by BetaNYC.",
+        "Terms of use: https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "scopeNote": "Known gap: The archive is not complete. It lists two numbered orders from 1974 on that it could not find anywhere: Mayor Bloomberg's Executive Order 59 and Mayor Adams's Emergency Executive Order 471. Known gap: The archive does not know if most orders are still in effect, and does not track how long emergency orders last. An order with no revocation listed may still not be in effect. Known gap: The list of which order changed which was made by software from the orders from 1974 on. It can miss links, and it did not look for changes made by orders before 1974. It can list an order as revoked when the later order keeps some parts of it. It lists only orders that are named. Executive Order 1 of 2026 says it revokes many orders without naming them, so this server adds a note to those. Known gap: Most of the text from before 1974 is marked needs-review, and some pages could not be read. Those orders come from bound volumes, so each PDF link opens a whole volume. Known gap: Some orders have no title or signing date in the archive. Caveat: Not legal advice. This is BetaNYC's copy of the City's orders. Check the PDF before quoting one. Caveat: Each answer gives the archive's quality label for the text: clean, minor-noise or needs-review. Caveat: Numbers restart with each mayor, so an order is named by its number, year and mayor, or by the archive's ID, such as 2026-EO-015. Caveat: The date about_data reports is when BetaNYC last copied the archive into this server. Each answer also gives the date of the newest order in the copy."
     }
   ]
 }

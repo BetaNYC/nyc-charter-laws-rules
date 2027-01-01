@@ -28,10 +28,9 @@
 #   gh variable set AUTO_RELEASE --body off -R BetaNYC/nyc-charter-laws-rules
 # Resume (unset behaves as on; any value other than "off" does too):
 #   gh variable delete AUTO_RELEASE -R BetaNYC/nyc-charter-laws-rules
-# Law text committed during a pause carries no bump of its own. The next refresh that
-# commits new law text after resuming bumps and releases, and that release ships `main` as
-# it stands, the paused days included. A day with no new text after resuming releases
-# nothing. "Release if needed" is skipped while paused, so a version already bumped but not
+# Law text committed during a pause carries no bump of its own. The next refresh after
+# resuming compares main's data with the last release's, bumps and releases when they
+# differ, and that release ships `main` as it stands, the paused days included. "Release if needed" is skipped while paused, so a version already bumped but not
 # yet tagged also waits until the variable is deleted.
 #
 # WHATS-CHANGED.md: automatic releases never add an entry (daily law text is
@@ -175,6 +174,23 @@ jobs:
         # data/index-build.json (which build code made the index; release.yml checks it).
         run: npm run build-index
 
+      - name: Copy the executive orders
+        # The mayor's executive orders (issue #133), from BetaNYC's archive at its newest commit on
+        # main: data/index/json/executive_orders.json. Rewritten only when an order changed, and then
+        # committed and released like new law text. continue-on-error, so a bad copy never holds back
+        # the law text: the old orders stay and a later step turns the run red.
+        # Its tests read the real orders, so they run here first: a new order that breaks one puts the
+        # old copy back, and the full test run below still passes for the law text.
+        id: orders
+        continue-on-error: true
+        run: |
+          npm run build
+          npm run fetch-orders
+          if ! node --test test/orders.test.js; then
+            git checkout -- data/index/json/executive_orders.json
+            exit 1
+          fi
+
       - name: Copy the pictures for the website
         # The picture description page (/describe-pictures/, issue #87) shows the pictures the
         # XML uses. They are committed in data/pictures/ because the deploy builds without the
@@ -261,8 +277,18 @@ jobs:
           unshipped_changed() { [ -n "$(git status --porcelain -- "${UNSHIPPED_PATHS[@]}")" ]; }
 
           # The build is idempotent, so a no-op rebuild leaves the allow-list
-          # byte-identical. Commit iff anything in it actually changed.
-          if git diff --quiet -- "${PATHS[@]}"; then
+          # byte-identical. Commit iff anything in it actually changed, or the data on main is
+          # not what npm has: an earlier run committed it during an unfinished release or a
+          # pause, with no version bump (#133). Then this run makes that release.
+          CATCH_UP=""
+          if git diff --quiet -- "${PATHS[@]}" && [ "${AUTO_RELEASE:-}" != "off" ]; then
+            CATCH_UP="$(node scripts/auto-release.js unpublished-data)" || {
+              echo "::warning::could not compare the data on main with the last release"
+              echo "prepare_failed=true" >> "$GITHUB_OUTPUT"
+              CATCH_UP=""
+            }
+          fi
+          if [ "$CATCH_UP" != "true" ] && git diff --quiet -- "${PATHS[@]}"; then
             if unshipped_changed; then
               # The website reads the structure and the pictures, not the download record:
               # redeploy only if one of those moved. Checked before `git add`, which would hide
@@ -327,6 +353,8 @@ jobs:
             }
           ')"
           [ -n "$DELTA" ] || DELTA="index version bump"
+          # The newest changelog entry may be older than the data this run is catching up on.
+          if [ "$CATCH_UP" = "true" ]; then DELTA="data already on main, not released before"; fi
 
           # Automatic patch release: bump package.json + lock and add the dated
           # RELEASES.md entry (New York date), in this same commit. Prints the
@@ -368,6 +396,11 @@ jobs:
           # that go with them.
           PATHS+=("${UNSHIPPED_PATHS[@]}")
           git add -- "${PATHS[@]}"
+          if git diff --cached --quiet; then
+            # A catch-up run whose release could not be prepared: the warning above says why.
+            echo "refresh-data: nothing to commit"
+            exit 0
+          fi
 
           # Commit as github-actions[bot] with identity set inline (no global config).
           git \
@@ -402,6 +435,12 @@ jobs:
         if: steps.commit.outputs.prepare_failed == 'true'
         run: |
           echo "::error::New law data was committed, but no npm release was prepared. See the warning on 'Commit refreshed index if changed'." >&2
+          exit 1
+
+      - name: Fail if the executive orders could not be copied
+        if: ${{ !cancelled() && steps.orders.outcome == 'failure' }}
+        run: |
+          echo "::error::The new executive orders could not be copied or failed their tests, so the old ones stay. See the 'Copy the executive orders' step." >&2
           exit 1
 
       - name: Fail if the pictures could not be copied

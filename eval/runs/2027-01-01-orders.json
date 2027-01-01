@@ -1,0 +1,154 @@
+{
+  "note": "Before the PR for #133: adds Q18 to Q20 (executive orders). Q14 and Q15 failed before this change too.",
+  "run_at": "2027-01-01T13:33:47.040Z",
+  "version": "0.11.0",
+  "tools": 10,
+  "index": {
+    "charter": {
+      "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+      "indexedAt": "2026-12-15T11:08:07.459Z",
+      "sectionCount": 858,
+      "sha256": "949c768163dae7071174d830c140e55261a40fd1baf097c756338b443f798c65"
+    },
+    "admin_code": {
+      "currentThrough": "Current through Local Law 2026/178, enacted December 12, 2026,",
+      "indexedAt": "2026-12-15T11:08:31.995Z",
+      "sectionCount": 13000,
+      "sha256": "825a68134e79e84aa5ae5e2c5078728539950fc1c4241d0a66840358e036aa66"
+    },
+    "rules": {
+      "currentThrough": "Current through rules effective December 10, 2026.",
+      "indexedAt": "2026-12-23T11:06:59.105Z",
+      "sectionCount": 8816,
+      "sha256": "303d3bdd6af1284f1437695f90f2e0c9897ba3d9aa0fba61eed3177da0dd3887"
+    }
+  },
+  "passed": 18,
+  "total": 20,
+  "results": [
+    {
+      "id": "Q01",
+      "q": "Which Charter section sets up the Independent Budget Office?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q02",
+      "q": "Where is the City Administrative Procedure Act's rulemaking section in the Charter?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q03",
+      "q": "What does the Charter say about the Uniform Land Use Review Procedure?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q04",
+      "q": "Which Charter section covers civilian complaints against police officers?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q05",
+      "q": "Which Charter section sets up community boards?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q06",
+      "q": "Which Charter section creates the Office of Administrative Trials and Hearings?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q07",
+      "q": "What are Chapter 1 and Chapter 2 of the Charter about?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q08",
+      "q": "Where is NYC's Open Data Law in the Administrative Code?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q09",
+      "q": "What is the penalty for a sidewalk shed left up too long?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q10",
+      "q": "How long can a sidewalk shed stay up?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q11",
+      "q": "Which Charter sections deal with the sinking fund?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q12",
+      "q": "How current is the law text this server has?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q13",
+      "q": "Is it illegal to leave my car engine idling?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q14",
+      "q": "How warm does my landlord have to keep my apartment in winter?",
+      "pass": false,
+      "fails": [
+        "search: admin_code § 27-2029 not in top 10: rules 31 RCNY § 5-06, rules 68 RCNY § 10-06, admin_code § 21-335, rules 15 RCNY § 18-45, admin_code Section MC 918, admin_code § 26-511.1, admin_code § 26-405.1, rules 68 RCNY § 11-04, rules 19 RCNY § 7-08, admin_code § 21-157"
+      ]
+    },
+    {
+      "id": "Q15",
+      "q": "Where is smoking banned in NYC?",
+      "pass": false,
+      "fails": [
+        "search: admin_code § 17-503 not in top 10: admin_code § 24-150.1, rules Title 2, Chapter 23, admin_code § 24-139, rules 24 RCNY § 10-03, rules 66 RCNY § 3-03, rules 66 RCNY § 2-17, rules 24 RCNY § 10-21, rules 55 RCNY § 1-08, rules 3 RCNY § 310-02, rules 24 RCNY Health Code § 181.17"
+      ]
+    },
+    {
+      "id": "Q16",
+      "q": "How many terms can a city council member serve?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q17",
+      "q": "Who appoints the police commissioner?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q18",
+      "q": "What is Mayor Mamdani's Executive Order 15 of 2026?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q19",
+      "q": "Which orders created a Mayor's Office?",
+      "pass": true,
+      "fails": []
+    },
+    {
+      "id": "Q20",
+      "q": "Is Mayor Bloomberg's order that set up the Mayor's Office of Data Analytics still in effect?",
+      "pass": true,
+      "fails": []
+    }
+  ]
+}

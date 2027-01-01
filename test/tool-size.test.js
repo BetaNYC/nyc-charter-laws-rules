@@ -24,6 +24,8 @@
 // advertised for a client to page.
 // 2026-12-30: search names everyday topics, so mcp.beta.nyc's find_tools, which matches words in
 // names and descriptions, finds it (BetaNYC/mcp-server#136). Measured 19,368; budget unchanged.
+// 2027-01-01 (issue #133): two tools for the mayor's executive orders, with their filters. Measured
+// 21,598; budget raised to 21,800 on purpose.
 //
 // Requires: npm run build (dist/ must exist). Guaranteed by "pretest".
 
@@ -33,7 +35,7 @@ import { TOOLS, SERVER_INSTRUCTIONS } from "../dist/tools.js";
 import { toolListSize } from "../dist/betanyc-tools.js";
 
 // Shared module 1.7.0 says how to get the short and the full answers (about 250 characters).
-const BUDGET_CHARS = 19_400;
+const BUDGET_CHARS = 21_800;
 
 test("tool definitions plus server instructions stay within the size budget", () => {
   const size = toolListSize(TOOLS, SERVER_INSTRUCTIONS);
@@ -42,7 +44,7 @@ test("tool definitions plus server instructions stay within the size budget", ()
 
 // Issue #48: the disclaimer is said once, in the instructions, not in every description.
 test("no sentence is repeated across the law-text tool descriptions", () => {
-  const LAW = ["search", "get_section", "list_titles", "get_title", "get_version"];
+  const LAW = ["search_executive_orders", "get_executive_order", "search", "get_section", "list_titles", "get_title", "get_version"];
   const seen = new Map();
   for (const t of TOOLS.filter((x) => LAW.includes(x.name))) {
     for (const sentence of t.description.split(/(?<=\.)\s+/)) {

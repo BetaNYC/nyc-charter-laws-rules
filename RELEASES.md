@@ -63,9 +63,10 @@ a pause has no version bump of its own. To resume, delete the variable:
 gh variable delete AUTO_RELEASE -R BetaNYC/nyc-charter-laws-rules
 ```
 
-The next refresh that commits new law text after that bumps and releases, and
-the release ships `main` as it stands, the paused days included. A day with no
-new text releases nothing. A version already bumped but not yet tagged waits for
+The next refresh after that compares the data on `main` with what the last
+release shipped. If they differ, it bumps and releases, even on a day with no
+new text, and the release ships `main` as it stands, the paused days included.
+The same check catches data committed while a release was waiting. A version already bumped but not yet tagged waits for
 the resume too, since the release step is skipped during a pause. Any value
 other than `off`, and no variable at all, keeps automatic releases on.
 
@@ -92,6 +93,17 @@ Dates are New York (America/New_York). A hand-bumped version is headed
 ```
 
 ---
+
+## v0.11.0 — 2027-01-01
+
+- **Mayors' executive orders** (#133). Two new tools, `search_executive_orders` and `get_executive_order`, answer from
+  BetaNYC's archive, [nyc-executive-orders](https://github.com/BetaNYC/nyc-executive-orders): 2,365 orders from 1974 on
+  and 978 from before 1974. The law search does not include them, and its answers are unchanged.
+- `npm run fetch-orders` copies the archive's three files at one commit into `data/index/json/executive_orders.json`
+  (11 MB, about 2 MB of the download). The daily refresh runs it, and a changed copy is released like new law text.
+- The daily refresh now releases data that reached `main` during an unfinished release or a pause. Before, it waited for
+  the next change in the text.
+- `about_data` has a fourth source, `executive-orders`.
 
 ## v0.10.0 — 2026-12-31
 

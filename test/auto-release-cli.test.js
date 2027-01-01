@@ -265,3 +265,30 @@ test("prepare --soft: lockfile version mismatch -> package.json not half-bumped"
   assert.equal(readFileSync(join(work, "RELEASES.md"), "utf8"), relBefore);
   assert.equal(readFileSync(join(work, "server.json"), "utf8"), serverBefore);
 });
+
+test("data committed while v0.3.1 was unfinished is released by the next unchanged run (#133)", { skip }, () => {
+  // The test above left main with a data-only commit after the v0.3.1 bump; the release ships the bump commit.
+  const tag = (sha) => spawnSync("git", ["--git-dir", origin, "update-ref", "refs/tags/v0.3.1", sha]);
+  const unpublished = () => auto(["unpublished-data"]).stdout.trim();
+  tag(bumpSha);
+  // Earlier tests left a changed lockfile and a local copy of the old tag; a fresh runner has neither.
+  git("checkout", "--", "package-lock.json");
+  spawnSync("git", ["tag", "-d", "v0.3.1"], { cwd: work });
+  writeFileSync(join(dir, "published.json"), '["0.3.0"]');
+  assert.equal(unpublished(), "false", "not on npm yet: that release comes first");
+  writeFileSync(join(dir, "published.json"), '["0.3.0","0.3.1"]');
+  assert.equal(unpublished(), "true", "on npm, and main has newer data");
+
+  const r = auto(["prepare", "--date", "2026-10-15"]);
+  assert.equal(r.stdout.trim(), "0.3.2");
+  git("commit", "-qam", "chore: refresh index (release v0.3.2)");
+  git("push", "-q", "origin", "main");
+  spawnSync("git", ["--git-dir", origin, "update-ref", "refs/tags/v0.3.2", git("rev-parse", "HEAD")]);
+  writeFileSync(join(dir, "published.json"), '["0.3.0","0.3.1","0.3.2"]');
+  assert.equal(unpublished(), "false", "npm has main's data: nothing more to release");
+
+  writeFileSync(join(dir, "published.json"), '["0.3.2"]');
+  spawnSync("git", ["--git-dir", origin, "update-ref", "-d", "refs/tags/v0.3.2"]);
+  git("tag", "-d", "v0.3.2");
+  assert.notEqual(auto(["unpublished-data"], { check: false }).status, 0, "no tag to compare with: an error, never a guess");
+});

@@ -24,6 +24,24 @@ import {
   type SearchMode,
   type Section,
 } from "./corpus.js";
+import {
+  archivePdf,
+  listOrders,
+  opening,
+  orderById,
+  orderLinks,
+  orderName,
+  ordersInfo,
+  pointNumbers,
+  revokes,
+  searchOrders,
+  sourcePdf,
+  SWEEP_ID,
+  sweptAway,
+  usefulTitle,
+  type Order,
+  type OrderLink,
+} from "./orders.js";
 import { createBetanycTools, annotateTools, toolError, provenance, type ObjectJsonSchema } from "./betanyc-tools.js";
 import { PACKAGE_VERSION } from "./version.js";
 
@@ -51,6 +69,7 @@ export function makeBetanycTools(opts: { dataSourcesText?: string } = {}) {
       charter_indexed: () => getVersions().charter?.indexedAt ?? null,
       admin_code_indexed: () => getVersions().admin_code?.indexedAt ?? null,
       rules_indexed: () => getVersions().rules?.indexedAt ?? null,
+      executive_orders_copied: () => ordersInfo().source.copiedAt,
     },
   });
 }
@@ -289,9 +308,11 @@ export function searchCountLine(o: {
 // Where each document comes from, read from DATA-SOURCES.json (which ships with the package)
 // so the line in each answer says what about_data says (issues #40, #41).
 type DocSource = { id: string; title: string; source_name: string; changes: { changed: boolean }; publisher: { name: string }; verify_at: string };
+const SOURCES_BY_ID = Object.fromEntries(
+  (JSON.parse(readFileSync(new URL("../DATA-SOURCES.json", import.meta.url), "utf8")).sources as DocSource[]).map((src) => [src.id, src])
+);
 const SOURCES = Object.fromEntries(
-  (JSON.parse(readFileSync(new URL("../DATA-SOURCES.json", import.meta.url), "utf8")).sources as DocSource[])
-    .map((src) => [src.id.replace(/-/g, "_"), src])
+  Object.entries(SOURCES_BY_ID).map(([id, src]) => [id.replace(/-/g, "_"), src])
 ) as Record<Corpus, DocSource>;
 
 const ALL_CORPORA: Corpus[] = ["charter", "admin_code", "rules"];
@@ -481,6 +502,101 @@ export function page<T>(items: T[], offset: number, limit: number): { shown: T[]
   return { shown, note: `Showing ${offset + 1} to ${end} of ${items.length}.${more}` };
 }
 
+// ---------------------------------------------------------------- executive orders (issue #133)
+
+const ORDERS_COMPACT_FOOTER = "⚠️ Not legal advice. This is BetaNYC's copy of the City's orders. Check the PDF.";
+const ORDERS_DETAIL =
+  "collected the PDFs and read most of them with software, since they are scans, so words can be wrong; " +
+  "moved scan stamps and letterhead marks out of the text; worked out the mayor from the year, and which order changed which from the orders' own words";
+
+// Like the law answers, every orders answer ends with its source and a disclaimer. The one-line
+// disclaimer names the PDF. It is the only one here in every footer mode: FOOTER is about American
+// Legal Publishing's text, which these are not.
+function ordersAnswer(text: string) {
+  const { source, newest, counts } = ordersInfo();
+  const about =
+    `The City's own executive orders, collected by BetaNYC from the City's Government Publications Portal (https://a860-gpp.nyc.gov), the Mayor's Office pages on nyc.gov, and old nyc.gov pages saved by the Internet Archive. BetaNYC's copy: ${source.repository}\n` +
+    `The newest order in this copy is dated ${newest ?? "unknown"}. Later orders are not here. The copy was made on ${source.copiedAt.slice(0, 10)} and holds ` +
+    `${counts.eo} orders from 1974 on and ${counts.eo_pre1974} from before 1974.`;
+  const line = provenance({
+    sourceName: "Mayoral executive orders, PDFs",
+    publisher: "New York City Office of the Mayor",
+    sourceUrl: SOURCES_BY_ID["executive-orders"].verify_at,
+    kind: "snapshot",
+    asOf: source.copiedAt,
+    changedByBetanyc: { kind: "modified-by-betanyc", detail: ORDERS_DETAIL },
+  }).text;
+  return { content: [{ type: "text" as const, text: `${text}\n\n${about}\n${line}\n\n${ORDERS_COMPACT_FOOTER}` }] };
+}
+
+const signedText = (o: Order) => (o.signed ? `signed ${o.signed}` : `signing date not known, filed under ${o.year}`);
+const orderLine = (o: Order) => `[${o.id}] ${orderName(o)}, Mayor ${o.mayor}, ${signedText(o)}`;
+
+// The archive's title, or the order's own first words when the title is missing or only its letterhead or number.
+function orderTitle(o: Order): string {
+  if (usefulTitle(o.title)) return `Title: ${o.title!.replace(/\s+/g, " ")}`;
+  const words = opening(o);
+  return words ? `No title in the archive. It opens: "${words.length > 200 ? `${words.slice(0, 200).trimEnd()}…` : words}"` : "No title in the archive.";
+}
+
+const linkWord = (l: OrderLink) => (l.partial && l.verb !== "amended" ? `${l.verb} in part` : l.verb);
+const linked = (id: string) => {
+  const o = orderById(id);
+  return o ? `${orderName(o)}, Mayor ${o.mayor}, ${signedText(o)} [${o.id}]` : id;
+};
+
+// Only what the archive lists or an order's text says. Never "in force" from silence, and never that
+// a listed revocation covers the whole order: a later order can keep some parts.
+function inEffectLine(o: Order, by: OrderLink[]): string {
+  const ids = new Set(by.filter(revokes).map((l) => l.from));
+  const lines: string[] = [];
+  if (o.inEffect === false) lines.push("the archive marks this order as not in effect.");
+  if (o.inEffect === true) lines.push("the archive marks this order as in effect, as of this copy. Check for later orders.");
+  if (ids.size) {
+    lines.push(`the archive lists this order as ${by.filter(revokes).map((l) => `${l.verb} by ${linked(l.from)}`).join("; ")}. A later order can keep some parts, so read ${[...ids].join(" and ")} before you say what is still in effect.`);
+  }
+  if (sweptAway(o)) {
+    lines.push(`${linked(SWEEP_ID)} says it revokes the executive orders issued on or after September 26, 2024 and in effect on December 31, 2025, without naming them. This order was signed in that time. A later order can bring back some parts, so read ${SWEEP_ID} and later orders.`);
+  }
+  if (lines.length) return `In effect: ${lines.join(" Also, ")}`;
+  if (o.emergency) return "In effect: not known. The archive does not track how long an emergency order lasts, and later orders often extend them. Do not say it is in force.";
+  if (by.some((l) => l.verb !== "amended")) return "In effect: not known. The archive does not say. It lists a later order that may revoke some or all of this one: see the later orders listed here, and read them.";
+  return "In effect: not known. The archive does not say, and it lists no later order that revokes this one. That does not mean it is still in force.";
+}
+
+function linkLines(o: Order): string {
+  const { to, by } = orderLinks(o);
+  const lines = (rows: OrderLink[], id: (l: OrderLink) => string) =>
+    rows.map((l) => `- ${linkWord(l)}: ${linked(id(l))}${l.matched ? "" : " (not confirmed)"}`).join("\n");
+  return [
+    to.length ? `Orders the archive lists this one as changing:\n${lines(to, (l) => l.to)}` : "Orders the archive lists this one as changing: none found.",
+    by.length ? `Later orders the archive lists as changing this one:\n${lines(by, (l) => l.from)}` : "Later orders the archive lists as changing this one: none found. The list can miss some.",
+    `BetaNYC's software found these links in the orders' words. An order that revokes another can keep some parts of it, so read the later order.${[...to, ...by].some((l) => !l.matched) ? ' "Not confirmed" means it could not match the words to an order in its list.' : ""}`,
+  ].join("\n");
+}
+
+const QUALITY: Record<string, string> = {
+  clean: "the archive found no sign of trouble",
+  "minor-noise": "a few stray marks or misread words",
+  "needs-review": "the text may have errors or missing pages",
+};
+function qualityLine(o: Order): string {
+  if (!o.text.trim()) return "The archive has no text for this order. Read the PDF.";
+  const read = o.textSource === "born-digital" ? "Text copied from the PDF." : "Text read from a scan by software.";
+  return `${read} The archive's quality label: ${o.quality}${QUALITY[o.quality] ? ` (${QUALITY[o.quality]})` : ""}. Check the PDF before you quote it.`;
+}
+
+function pdfLines(o: Order): string {
+  const source = sourcePdf(o);
+  const copy = archivePdf(o);
+  // Every pre-1974 order is a few pages of a bound volume.
+  const volume = o.pdfPath?.includes("/volumes/") ? " (a bound volume of many orders: look for this one by its date or number)" : "";
+  return [
+    source ? `Source PDF: ${source}${volume}` : "Source PDF: the archive has no public link for this one.",
+    copy ? `BetaNYC's copy of the PDF: ${copy}` : null,
+  ].filter(Boolean).join("\n");
+}
+
 // Each tool's parameters, written once (issue #22). parseArgs() validates calls against them
 // and inputSchema() turns them into the JSON Schema that tools/list advertises, so the two
 // cannot drift. Strict on purpose (issue #19): see parseArgs().
@@ -510,6 +626,20 @@ const SHAPES = {
     offset: z.number().int().min(0).optional().describe("How many to skip, to get the next page (default 0)"),
   },
   get_version: {},
+  search_executive_orders: {
+    query: z.string().optional().describe("Words or a phrase to look for; leave out to list orders, newest first"),
+    mayor: z.string().optional().describe("Last name, such as 'Mamdani' or 'de Blasio'"),
+    year: z.number().int().min(1900).max(2200).optional().describe("Year signed"),
+    number: z.string().optional().describe("The order's number as text: '15', '1.37', '10B'"),
+    type: z.enum(["regular", "emergency"]).optional().describe("Default: both"),
+    limit: z.number().int().min(1).max(50).optional().describe("Max orders to return (default 10, max 50)"),
+    offset: z.number().int().min(0).optional().describe("How many to skip, to get the next page (default 0)"),
+  },
+  get_executive_order: {
+    id: z.string().describe("The order's ID, in brackets in search_executive_orders: '2026-EO-015', or '2024-EEO-718' for an emergency order"),
+    max_chars: z.number().int().min(MIN_MAX_CHARS).max(MAX_MAX_CHARS).optional().describe(`Most characters of text per answer (default ${DEFAULT_MAX_CHARS})`),
+    offset: z.number().int().min(0).optional().describe("Characters to skip, for the next part of a long text (default 0)"),
+  },
 } satisfies Record<string, z.ZodRawShape>;
 
 // The SDK's own zod-to-JSON-Schema step, with the options McpServer.registerTool uses, so the
@@ -525,7 +655,7 @@ export function inputSchema(shape: z.ZodRawShape): ObjectJsonSchema {
 
 // Every tool only reads. The five law-text tools answer from the bundled index, never a live
 // API, so openWorldHint is false; the shared tools bring their own annotations (issue #38).
-const LOCAL = { search: false, get_section: false, list_titles: false, get_title: false, get_version: false };
+const LOCAL = { search_executive_orders: false, get_executive_order: false, search: false, get_section: false, list_titles: false, get_title: false, get_version: false };
 
 export const TOOLS = annotateTools([
   {
@@ -558,6 +688,18 @@ export const TOOLS = annotateTools([
     description: `Return the currency date for each document — how current the Charter, Administrative Code, and Rules are. Each corpus updates on its own schedule. Always call this tool before answering legal questions so responses are grounded in the correct version of the law.`,
     inputSchema: inputSchema(SHAPES.get_version),
   },
+  {
+    name: "search_executive_orders",
+    title: "Search the mayor's executive orders",
+    description: `Find New York City mayors' executive orders, from 1946 on, in City records BetaNYC collected: by words, mayor, year, number, and regular or emergency. The law search does not include them. Numbers restart with each mayor, so every order a number fits is listed with its mayor and year. Each has an ID for get_executive_order. Never say an order is in force because no revocation is shown.`,
+    inputSchema: inputSchema(SHAPES.search_executive_orders),
+  },
+  {
+    name: "get_executive_order",
+    title: "Read an executive order",
+    description: `The full text of one mayoral executive order by its ID, with its mayor, date, PDF, text quality, the orders it revoked or amended, the later orders that did the same to it, and whether it is known to be in effect.`,
+    inputSchema: inputSchema(SHAPES.get_executive_order),
+  },
   // What changed in this server, who built it, and where its data comes from (BetaNYC standard tools).
   ...betanyc.tools,
 ], LOCAL);
@@ -566,9 +708,11 @@ export const TOOLS = annotateTools([
 // #46). toolError (shared module 1.5.2) drops only real stack-frame lines ("    at f (x.js:1:2)")
 // from the message, keeps every other line, and caps it at 1,000 characters. It does not shorten
 // a value the caller sent: callers cut those with echo() first.
-function failed(message: string) {
+// An order tool's error carries the orders' disclaimer, not American Legal Publishing's.
+function failed(message: string, tool = "") {
   const r = toolError(message);
-  return { ...r, content: [{ type: "text" as const, text: withFooter(r.content[0].text) }] };
+  const text = r.content[0].text;
+  return { ...r, content: [{ type: "text" as const, text: /_executive_orders?$/.test(tool) ? `${text}\n\n${ORDERS_COMPACT_FOOTER}` : withFooter(text) }] };
 }
 
 export async function callTool(name: string, args: unknown) {
@@ -823,10 +967,76 @@ export async function callTool(name: string, args: unknown) {
         return answer(lines.join("\n"), ALL_CORPORA, "dates");
       }
 
+      case "search_executive_orders": {
+        const { query, limit, offset, ...filter } = parseArgs("search_executive_orders", SHAPES.search_executive_orders, args);
+        const words = query !== undefined && !isEmptyQuery(query) ? query : null;
+        if (words === null && Object.values(filter).every((v) => v === undefined)) {
+          return failed("search_executive_orders needs something to look for: words in 'query', or a mayor, year, number or type.", name);
+        }
+        const from = offset ?? 0;
+        const max = limit ?? 10;
+        const found = words === null ? null : searchOrders(words, filter);
+        const all = found ? found.results.map((e) => e.order) : listOrders(filter);
+        const asked = [words && `"${echo(words)}"`, ...Object.entries(filter).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${echo(v)}`)].filter(Boolean).join(", ");
+        if (all.length === 0) {
+          return ordersAnswer(`No executive orders found for ${asked}. The archive may not have every order, so this does not mean there is none.`);
+        }
+        const shown = all.slice(from, from + max);
+        const body = shown.map((o, i) => {
+          const hit = found?.results[from + i];
+          const { by } = orderLinks(o);
+          const passage = !hit ? null
+            : hit.sentence >= 0 ? `${hit.sentence ? "…" : ""}${snippet(hit.text.slice(hit.sentence), [])}`
+            : snippet(hit.text, found!.patterns);
+          return [orderLine(o), orderTitle(o), passage, inEffectLine(o, by).replace(/^(In effect: not known\.).*/, "$1"), `${o.text.trim() ? `Text quality: ${o.quality}` : "The archive has no text for this order"}. PDF: ${sourcePdf(o) ?? archivePdf(o) ?? "no link"}`].filter(Boolean).join("\n");
+        }).join("\n\n---\n\n");
+        const end = from + shown.length;
+        const more = end < all.length ? ` Call again with offset ${end} for the next ones.` : "";
+        // The word fallback (issue #30) counts every order with any one word: say how many have them all.
+        const loose = found && found.mode !== "phrase"
+          ? `No order has those exact words together. ${found.allTermTotal} ${found.allTermTotal === 1 ? "order has" : "orders have"} ${found.terms.length === 1 ? "this word" : "every one of these words"}: ${echo(found.terms.join(", "))}.${found.total > found.allTermTotal ? ` ${found.total - found.allTermTotal} more have only some.` : ""} ` +
+            (found.terms.length > 1 ? "Orders with every word in one sentence come first. " : "") + "This matches words, not meaning, so read an order before you say what it did."
+          : `${all.length === 1 ? "1 order matches" : `${all.length} orders match`} ${asked}.`;
+        const count = shown.length === 0
+          ? `Nothing at offset ${from}: there are ${all.length} in all. Call again with a smaller offset.`
+          : `Showing ${from + 1} to ${end}, ${found ? "best match" : "newest"} first.${more}`;
+        const several = filter.number !== undefined && all.length > 1
+          ? "Numbers restart with each mayor, so more than one order has this number. Say which mayor and year you mean."
+          : null;
+        const points = pointNumbers(filter);
+        const later = points.length
+          ? `Also in the archive: ${points.length} with a number under this one, such as ${points[0].number}. They are separate, mostly later, orders. The newest is ${orderLine(points[0])}.`
+          : null;
+        const unknown = body.includes("In effect: not known.") ? '"Not known" does not mean an order is in force.' : null;
+        return ordersAnswer([loose, count, several, later, body, unknown].filter(Boolean).join("\n\n"));
+      }
+
+      case "get_executive_order": {
+        const { id, max_chars, offset } = parseArgs("get_executive_order", SHAPES.get_executive_order, args);
+        const o = orderById(id);
+        if (!o) {
+          return ordersAnswer(
+            `No executive order has the ID "${echo(id)}". An ID looks like 2026-EO-015, or 2024-EEO-718 for an emergency order. ` +
+              "To find one by its number, mayor, year or words, call search_executive_orders. The archive may not have every order.",
+          );
+        }
+        const from = offset ?? 0;
+        const { part, end } = textPart(o.text, from, max_chars ?? DEFAULT_MAX_CHARS);
+        const line = partLine(o.text.length, from, end);
+        return ordersAnswer(
+          [
+            [orderLine(o), orderTitle(o), inEffectLine(o, orderLinks(o).by), qualityLine(o), pdfLines(o)].join("\n"),
+            linkLines(o),
+            line,
+            o.text.trim() ? `Full text:\n\n${part}` : "Full text: none in the archive. Read the PDF.",
+          ].filter(Boolean).join("\n\n"),
+        );
+      }
+
       default:
         return failed(`There is no tool named '${echo(name)}'. Available tools: ${TOOLS.map((t) => t.name).join(", ")}.`);
     }
   } catch (err) {
-    return failed(err instanceof Error ? err.message : String(err));
+    return failed(err instanceof Error ? err.message : String(err), TOOLS.some((t) => t.name === name) ? name : "");
   }
 }

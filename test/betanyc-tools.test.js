@@ -38,7 +38,7 @@ test("all three shared tools are advertised, read-only, strict, with an output s
     assert.equal(t.annotations.readOnlyHint, true, name);
     assert.equal(t.inputSchema.additionalProperties, false, name);
   }
-  assert.equal(TOOLS.length, 8, "five law tools plus the three shared ones");
+  assert.equal(TOOLS.length, 10, "five law tools, two for executive orders (#133), and the three shared ones");
 });
 
 test("whats_changed answers from this repo's WHATS-CHANGED.md, with every entry valid", async () => {
@@ -147,7 +147,7 @@ test("over stdio, the SDK client accepts both answers against their output schem
   await client.connect(transport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 8);
+    assert.equal(tools.length, 10);
     const wc = await client.callTool({ name: "whats_changed", arguments: { limit: 3 } });
     assert.equal(wc.structuredContent.returned, 3);
     const about = await client.callTool({ name: "about_betanyc", arguments: {} });

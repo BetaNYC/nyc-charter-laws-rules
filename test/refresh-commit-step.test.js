@@ -30,7 +30,14 @@ const SCRIPT = commitStepScript();
 const hasBash = spawnSync("bash", ["--version"]).status === 0;
 
 // Stub for auto-release.js prepare --soft: logs the call, bumps the version, prints it.
-const STUB = `import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+// `unpublished-data` prints catch-up.txt, or "false"; "fail" there makes it exit 1.
+const STUB = `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+if (process.argv[2] === "unpublished-data") {
+  const say = existsSync("catch-up.txt") ? readFileSync("catch-up.txt", "utf8") : "false";
+  if (say === "fail") process.exit(1);
+  process.stdout.write(say);
+  process.exit(0);
+}
 appendFileSync("auto-release-calls.log", process.argv.slice(2).join(" ") + "\\n");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 pkg.version = "0.7.1";
@@ -71,7 +78,7 @@ function setup({ noRecord = false } = {}) {
     "server.json": "{}\n",
     "RELEASES.md": "# Releases\n",
     "scripts/auto-release.js": STUB,
-    ".gitignore": "auto-release-calls.log\noutput.txt\n",
+    ".gitignore": "auto-release-calls.log\noutput.txt\ncatch-up.txt\n",
   };
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(join(work, name, ".."), { recursive: true });
@@ -245,6 +252,34 @@ test("nothing changed: no commit and no outputs", opts, () => {
     assert.match(stdout, /no change after rebuild/);
     assert.equal(r.git("rev-parse", "HEAD"), before);
     assert.equal(r.calls(), "");
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+test("nothing changed, but main has data npm does not (#133): this run bumps and releases it", opts, () => {
+  const r = setup();
+  try {
+    r.write("catch-up.txt", "true");
+    const { outputs } = r.runStep();
+    assert.equal(outputs.pushed, "true");
+    assert.equal(r.calls(), "prepare --soft\n");
+    assert.deepEqual(r.committed(), ["package.json"]);
+    assert.match(r.git("log", "-1", "--format=%s"), /data already on main, not released before \(release v0\.7\.1\)$/);
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+test("main's data cannot be compared with npm's, or releases are paused: no commit; only the first turns the run red", opts, () => {
+  const r = setup();
+  try {
+    const before = r.git("rev-parse", "HEAD");
+    r.write("catch-up.txt", "fail");
+    assert.deepEqual(r.runStep().outputs, { prepare_failed: "true" });
+    r.write("catch-up.txt", "true");
+    assert.deepEqual(r.runStep({ autoRelease: "off" }).outputs, {});
+    assert.equal(r.git("rev-parse", "HEAD"), before);
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
   }
